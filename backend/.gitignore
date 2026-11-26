@@ -1,0 +1,12 @@
+# Ejecutable de PocketBase (se descarga; versión usada: 0.41.1, ver README)
+pocketbase.exe
+pocketbase
+
+# pb_data SÍ se versiona (datos de prueba cargados), salvo lo temporal:
+pb_data/logs.db
+pb_data/logs.db-shm
+pb_data/logs.db-wal
+pb_data/data.db-shm
+pb_data/data.db-wal
+pb_data/types.d.ts
+pb_data/.pb_temp_to_delete/
