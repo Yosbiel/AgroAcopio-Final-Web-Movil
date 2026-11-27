@@ -1,0 +1,85 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../data/services/conexion_service.dart';
+import 'cuenta/cuenta_view.dart';
+import 'lotes/lista_lotes_view.dart';
+import 'precios/precios_view.dart';
+import 'sesion_viewmodel.dart';
+
+// Pantalla principal: tres pestañas abajo y un menú arriba.
+class HomeView extends StatefulWidget {
+  const HomeView({super.key});
+
+  @override
+  State<HomeView> createState() => _HomeViewState();
+}
+
+class _HomeViewState extends State<HomeView> {
+  int _pestana = 0;
+  static const _titulos = ['Mis lotes', 'Mi cuenta', 'Precios'];
+
+  Future<void> _cerrarSesion() async {
+    final vm = context.read<SesionViewModel>();
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Cerrar sesión'),
+        content: const Text('Se borrarán los datos guardados en este teléfono. ¿Continuar?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Sí')),
+        ],
+      ),
+    );
+    if (confirmado == true) await vm.salir();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sesion = context.watch<SesionViewModel>().sesion!;
+    final enLinea = context.watch<ConexionService>().enLinea;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_titulos[_pestana]),
+        actions: [
+          PopupMenuButton<String>(
+            onSelected: (v) {
+              if (v == 'salir') _cerrarSesion();
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(enabled: false, child: Text('${sesion.nombre} (${sesion.codigo})')),
+              const PopupMenuItem(value: 'salir', child: Text('Cerrar sesión')),
+            ],
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          if (!enLinea)
+            Container(
+              width: double.infinity,
+              color: Colors.red.shade100,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              child: const Text('Sin conexión con el servidor', style: TextStyle(fontSize: 12.5)),
+            ),
+          Expanded(
+            child: IndexedStack(
+              index: _pestana,
+              children: const [ListaLotesView(), CuentaView(), PreciosView()],
+            ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _pestana,
+        onDestinationSelected: (i) => setState(() => _pestana = i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.inventory_2_outlined), label: 'Mis lotes'),
+          NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), label: 'Mi cuenta'),
+          NavigationDestination(icon: Icon(Icons.sell_outlined), label: 'Precios'),
+        ],
+      ),
+    );
+  }
+}

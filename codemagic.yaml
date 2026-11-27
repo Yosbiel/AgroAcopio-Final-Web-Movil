@@ -1,0 +1,29 @@
+workflows:
+  android-split-apk:
+    name: AgroAcopio Android Release (APK por arquitectura)
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      java: 17
+    cache:
+      cache_paths:
+        - ~/.pub-cache
+        - $FLUTTER_ROOT/.pub-cache
+    scripts:
+      - name: Version de Flutter
+        script: |
+          flutter --version
+      - name: Descargar paquetes
+        script: |
+          cd mobile
+          flutter pub get
+      - name: Analizar el codigo (muestra avisos, no detiene el build)
+        script: |
+          cd mobile
+          flutter analyze || true
+      - name: Compilar los APK release (arm64, arm 32 bits y x86_64)
+        script: |
+          cd mobile
+          flutter build apk --release --split-per-abi
+    artifacts:
+      - mobile/build/app/outputs/flutter-apk/*.apk

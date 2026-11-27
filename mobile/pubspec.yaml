@@ -1,0 +1,19 @@
+name: agroacopio
+description: App de los productores de AgroAcopio
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  provider: ^6.1.2
+  pocketbase: ">=0.18.0 <1.0.0"
+  shared_preferences: ^2.2.3
+  http: ^1.2.0
+  image_picker: ^1.1.2
+
+flutter:
+  uses-material-design: true
