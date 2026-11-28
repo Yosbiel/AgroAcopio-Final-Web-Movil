@@ -1,9 +1,27 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ETIQUETA } from '../utils/estados'
 import { mensajeError } from '../services/api'
+import useContador from '../hooks/useContador'
+import Icono from './Iconos'
 
+// Etiqueta de etapa. Cuando la etapa CAMBIA (por ejemplo por tiempo real) hace un "pop"
+// y resalta su fila; al aparecer por primera vez no anima.
 export function EstadoBadge({ estado }) {
-  return <span className={`badge badge-${estado}`}>{ETIQUETA[estado] || estado}</span>
+  const previo = useRef(estado)
+  const [cambios, setCambios] = useState(0)
+
+  useEffect(() => {
+    if (previo.current !== estado) {
+      previo.current = estado
+      setCambios((c) => c + 1)
+    }
+  }, [estado])
+
+  return (
+    <span key={cambios} className={`badge badge-${estado}${cambios ? ' badge-pop' : ''}`}>
+      {ETIQUETA[estado] || estado}
+    </span>
+  )
 }
 
 export function Mensaje({ tipo = 'error', children }) {
@@ -11,8 +29,31 @@ export function Mensaje({ tipo = 'error', children }) {
   return <div className={`mensaje mensaje-${tipo}`}>{children}</div>
 }
 
+// Esqueleto de carga con efecto de brillo
 export function Cargando() {
-  return <p>Cargando…</p>
+  return (
+    <div className="esqueleto" aria-busy="true" aria-label="Cargando">
+      <i /><i /><i /><i />
+    </div>
+  )
+}
+
+// Fila de tabla cuando no hay datos
+export function FilaVacia({ cols, texto }) {
+  return (
+    <tr className="vacia">
+      <td colSpan={cols}>
+        <Icono nombre="vacio" />
+        {texto}
+      </td>
+    </tr>
+  )
+}
+
+// Número que cuenta hasta su valor. `formato` recibe el valor intermedio (por defecto, entero).
+export function Contador({ valor, formato }) {
+  const v = useContador(valor)
+  return <>{formato ? formato(v) : Math.round(v)}</>
 }
 
 export function Campo({ etiqueta, children }) {

@@ -1,12 +1,15 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import useDatos from '../hooks/useDatos'
 import { listar, crear, actualizar } from '../services/api'
 import { Cargando, Mensaje, Campo, ModalForm } from '../components/ui'
+import { useAvisos } from '../components/Avisos'
 
 export default function Productores() {
   const [busqueda, setBusqueda] = useState('')
   const [modal, setModal] = useState(null) // null | {} (nuevo) | productor (editar)
   const [aviso, setAviso] = useState('')
+  const { avisar } = useAvisos()
   const { datos, error, cargando } = useDatos(
     () => listar('productores', { sort: 'nombre' }),
     [],
@@ -46,7 +49,7 @@ export default function Productores() {
             {filas.map((p) => (
               <tr key={p.id}>
                 <td>{p.codigo}</td>
-                <td>{p.nombre}</td>
+                <td><Link to={`/productores/${p.id}`}>{p.nombre}</Link></td>
                 <td>{p.telefono}</td>
                 <td><button onClick={() => setModal(p)}>Editar</button></td>
               </tr>
@@ -61,7 +64,7 @@ export default function Productores() {
           onCerrar={() => setModal(null)}
           onGuardado={(r, esNuevo) => {
             setModal(null)
-            setAviso(esNuevo ? `Productor registrado. Su código es ${r.codigo}.` : 'Cambios guardados.')
+            avisar(esNuevo ? `Productor registrado. Su código es ${r.codigo}.` : 'Cambios guardados.')
           }}
         />
       )}
@@ -91,7 +94,7 @@ function FormProductor({ inicial, onCerrar, onGuardado }) {
     >
       {!inicial && <p className="nota">El código del productor lo asigna el servidor al guardar.</p>}
       <Campo etiqueta="Nombre">
-        <input value={nombre} onChange={(e) => setNombre(e.target.value)} />
+        <input value={nombre} maxLength={120} onChange={(e) => setNombre(e.target.value)} />
       </Campo>
       <Campo etiqueta="Teléfono (8 dígitos)">
         <input value={telefono} maxLength={8} inputMode="numeric" onChange={(e) => setTelefono(e.target.value)} />

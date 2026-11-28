@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import useDatos from '../hooks/useDatos'
 import { listar, crear, actualizar } from '../services/api'
 import { Cargando, Mensaje, Campo, ModalForm } from '../components/ui'
+import { useAvisos } from '../components/Avisos'
 import { num, fmtDinero } from '../utils/formato'
 
 export default function Catalogo() {
@@ -55,6 +57,7 @@ function Productos() {
 }
 
 function FormProducto({ inicial, onCerrar }) {
+  const { avisar } = useAvisos()
   const [nombre, setNombre] = useState(inicial?.nombre || '')
   const [precio, setPrecio] = useState(inicial ? String(inicial.precio_kg) : '')
   const [vida, setVida] = useState(inicial ? String(inicial.vida_util_dias) : '')
@@ -68,19 +71,20 @@ function FormProducto({ inicial, onCerrar }) {
     const datos = { nombre: nombre.trim(), precio_kg: p, vida_util_dias: v }
     if (inicial) await actualizar('productos', inicial.id, datos)
     else await crear('productos', datos)
+    avisar(inicial ? 'Producto actualizado.' : 'Producto creado.')
     onCerrar()
   }
 
   return (
     <ModalForm titulo={inicial ? 'Editar producto' : 'Nuevo producto'} onCerrar={onCerrar} onEnviar={enviar}>
       <Campo etiqueta="Nombre">
-        <input value={nombre} onChange={(e) => setNombre(e.target.value)} />
+        <input value={nombre} maxLength={80} onChange={(e) => setNombre(e.target.value)} />
       </Campo>
       <Campo etiqueta="Precio por kg">
-        <input value={precio} inputMode="decimal" onChange={(e) => setPrecio(e.target.value)} />
+        <input value={precio} inputMode="decimal" maxLength={12} onChange={(e) => setPrecio(e.target.value)} />
       </Campo>
       <Campo etiqueta="Vida útil (días)">
-        <input value={vida} inputMode="numeric" onChange={(e) => setVida(e.target.value)} />
+        <input value={vida} inputMode="numeric" maxLength={4} onChange={(e) => setVida(e.target.value)} />
       </Campo>
     </ModalForm>
   )
@@ -107,7 +111,7 @@ function Puntos() {
           <tbody>
             {(datos || []).map((p) => (
               <tr key={p.id}>
-                <td>{p.nombre}</td>
+                <td><Link to={`/puntos-venta/${p.id}`}>{p.nombre}</Link></td>
                 <td>{p.direccion || '—'}</td>
                 <td><button onClick={() => setModal(p)}>Editar</button></td>
               </tr>
@@ -122,6 +126,7 @@ function Puntos() {
 }
 
 function FormPunto({ inicial, onCerrar }) {
+  const { avisar } = useAvisos()
   const [nombre, setNombre] = useState(inicial?.nombre || '')
   const [direccion, setDireccion] = useState(inicial?.direccion || '')
 
@@ -130,16 +135,17 @@ function FormPunto({ inicial, onCerrar }) {
     const datos = { nombre: nombre.trim(), direccion: direccion.trim() }
     if (inicial) await actualizar('puntos_venta', inicial.id, datos)
     else await crear('puntos_venta', datos)
+    avisar(inicial ? 'Punto de venta actualizado.' : 'Punto de venta creado.')
     onCerrar()
   }
 
   return (
     <ModalForm titulo={inicial ? 'Editar punto de venta' : 'Nuevo punto de venta'} onCerrar={onCerrar} onEnviar={enviar}>
       <Campo etiqueta="Nombre">
-        <input value={nombre} onChange={(e) => setNombre(e.target.value)} />
+        <input value={nombre} maxLength={120} onChange={(e) => setNombre(e.target.value)} />
       </Campo>
       <Campo etiqueta="Dirección">
-        <input value={direccion} onChange={(e) => setDireccion(e.target.value)} />
+        <input value={direccion} maxLength={200} onChange={(e) => setDireccion(e.target.value)} />
       </Campo>
     </ModalForm>
   )

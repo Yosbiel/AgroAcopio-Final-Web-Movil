@@ -25,3 +25,6 @@ export const pesoNeto = (bruto, recipiente) => Math.round((bruto - recipiente) *
 
 export const valorLote = (neto, precioKg, calidad) =>
   Math.round(neto * precioKg * (FACTOR_CALIDAD[calidad] || 0) * 100) / 100
+
+// Un lote aceptado con existencias "está por vencer" si vence dentro de este número de días.
+export const DIAS_ALERTA = 3

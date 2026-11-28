@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import useDatos from '../hooks/useDatos'
 import { listar, crear, recibirLote, filtro, mensajeError } from '../services/api'
 import { Cargando, Mensaje, Campo, ModalForm, EstadoBadge } from '../components/ui'
+import Select from '../components/Select'
+import { useAvisos } from '../components/Avisos'
 import { ESTADOS, ETIQUETA, pesoNeto } from '../utils/estados'
 import { hoyLocal, num, fmtDia, fmtKg } from '../utils/formato'
 
@@ -14,6 +16,7 @@ export default function Lotes() {
   const [q, setQ] = useState('') // texto con pequeña espera para no consultar en cada tecla
   const [modal, setModal] = useState(false)
   const navigate = useNavigate()
+  const { avisar } = useAvisos()
 
   useEffect(() => {
     const t = setTimeout(() => setQ(texto.trim()), 300)
@@ -65,18 +68,18 @@ export default function Lotes() {
       <Mensaje>{error || ref.error}</Mensaje>
 
       <div className="filtros">
-        <select value={estado} onChange={(e) => setEstado(e.target.value)}>
+        <Select value={estado} onChange={(e) => setEstado(e.target.value)}>
           <option value="">Todas las etapas</option>
           {ESTADOS.map((e) => <option key={e} value={e}>{ETIQUETA[e]}</option>)}
-        </select>
-        <select value={producto} onChange={(e) => setProducto(e.target.value)}>
+        </Select>
+        <Select value={producto} onChange={(e) => setProducto(e.target.value)}>
           <option value="">Todos los productos</option>
           {productos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-        </select>
-        <select value={productor} onChange={(e) => setProductor(e.target.value)}>
+        </Select>
+        <Select value={productor} onChange={(e) => setProductor(e.target.value)}>
           <option value="">Todos los productores</option>
           {productores.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-        </select>
+        </Select>
         <input placeholder="Buscar por código o nombre" value={texto} onChange={(e) => setTexto(e.target.value)} />
       </div>
 
@@ -115,7 +118,10 @@ export default function Lotes() {
           productores={productores}
           productos={productos}
           onCerrar={() => setModal(false)}
-          onCreado={(id, aviso) => navigate(`/lotes/${id}`, { state: { aviso } })}
+          onCreado={(id, aviso) => {
+            if (!aviso) avisar('Lote registrado.')
+            navigate(`/lotes/${id}`, { state: { aviso } })
+          }}
         />
       )}
     </>
@@ -167,19 +173,19 @@ function FormLote({ productores, productos, onCerrar, onCreado }) {
   return (
     <ModalForm titulo="Registrar lote" onCerrar={onCerrar} onEnviar={enviar} boton="Registrar">
       <Campo etiqueta="Productor">
-        <select value={productor} onChange={(e) => setProductor(e.target.value)}>
+        <Select value={productor} onChange={(e) => setProductor(e.target.value)}>
           <option value="">Seleccione…</option>
           {productores.map((p) => <option key={p.id} value={p.id}>{p.codigo} — {p.nombre}</option>)}
-        </select>
+        </Select>
       </Campo>
       <Campo etiqueta="Producto">
-        <select value={producto} onChange={(e) => setProducto(e.target.value)}>
+        <Select value={producto} onChange={(e) => setProducto(e.target.value)}>
           <option value="">Seleccione…</option>
           {productos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-        </select>
+        </Select>
       </Campo>
       <Campo etiqueta="Cantidad estimada (kg)">
-        <input value={cantidad} inputMode="decimal" onChange={(e) => setCantidad(e.target.value)} />
+        <input value={cantidad} inputMode="decimal" maxLength={12} onChange={(e) => setCantidad(e.target.value)} />
       </Campo>
       <label className="check">
         <input type="checkbox" checked={sinAviso} onChange={(e) => setSinAviso(e.target.checked)} />
@@ -188,10 +194,10 @@ function FormLote({ productores, productos, onCerrar, onCreado }) {
       {sinAviso ? (
         <>
           <Campo etiqueta="Peso bruto (kg)">
-            <input value={bruto} inputMode="decimal" onChange={(e) => setBruto(e.target.value)} />
+            <input value={bruto} inputMode="decimal" maxLength={12} onChange={(e) => setBruto(e.target.value)} />
           </Campo>
           <Campo etiqueta="Peso del recipiente (kg)">
-            <input value={recipiente} inputMode="decimal" onChange={(e) => setRecipiente(e.target.value)} />
+            <input value={recipiente} inputMode="decimal" maxLength={12} onChange={(e) => setRecipiente(e.target.value)} />
           </Campo>
         </>
       ) : (
