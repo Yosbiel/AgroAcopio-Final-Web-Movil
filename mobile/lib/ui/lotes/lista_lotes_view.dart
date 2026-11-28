@@ -40,6 +40,7 @@ class _Contenido extends StatelessWidget {
       body: Column(
         children: [
           if (vm.desactualizado) AvisoCache(fecha: vm.fechaCache),
+          _ResumenLotes(total: vm.lotes.length),
           _Filtros(vm: vm),
           Expanded(child: _Cuerpo(vm: vm)),
         ],
@@ -57,6 +58,36 @@ class _Contenido extends StatelessWidget {
         icon: const Icon(Icons.add),
         label: const Text('Anunciar entrega'),
       ),
+    );
+  }
+}
+
+
+// Resumen visual que ayuda a ubicar rápidamente la lista de entregas.
+class _ResumenLotes extends StatelessWidget {
+  final int total;
+  const _ResumenLotes({required this.total});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [Color(0xFF0F3D22), Color(0xFF22A05A)]),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Row(children: [
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Tus entregas', style: TextStyle(color: Colors.white70, fontSize: 13)),
+          const SizedBox(height: 5),
+          Text('$total ${total == 1 ? 'lote' : 'lotes'} en pantalla', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 22)),
+          const SizedBox(height: 4),
+          const Text('Consulta el estado de cada entrega', style: TextStyle(color: Colors.white70, fontSize: 12)),
+        ])),
+        Container(width: 54, height: 54, decoration: BoxDecoration(color: Colors.white.withOpacity(.15), borderRadius: BorderRadius.circular(18)),
+          child: const Icon(Icons.agriculture_rounded, color: Colors.white, size: 30)),
+      ]),
     );
   }
 }
@@ -155,11 +186,13 @@ class _TarjetaLote extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        leading: CircleAvatar(backgroundColor: Theme.of(context).colorScheme.primaryContainer, child: Icon(Icons.agriculture_outlined, color: Theme.of(context).colorScheme.primary)),
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => DetalleLoteView(lote: lote)),
         ),
-        title: Text('${lote.codigo} · ${lote.productoNombre}'),
+        title: Text('${lote.codigo} · ${lote.productoNombre}', style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(_detalle),
         trailing: EtiquetaEtapa(etapa: lote.estado),
       ),

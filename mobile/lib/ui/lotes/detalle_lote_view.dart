@@ -84,7 +84,7 @@ class _Contenido extends StatelessWidget {
                   const SizedBox(height: 12),
                   _Datos(lote: lote),
                   const SizedBox(height: 16),
-                  Text('Línea de tiempo', style: Theme.of(context).textTheme.titleMedium),
+                  Text('Línea de tiempo', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
                   _LineaDeTiempo(eventos: vm.eventos, sinConexion: vm.desactualizado),
                   if (lote.puedeCancelar) ...[
@@ -121,7 +121,7 @@ class _Datos extends StatelessWidget {
     final factor = ((factorCalidad[lote.calidad] ?? 0) * 100).round();
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(18),
         child: Column(
           children: [
             _Fila('Cantidad estimada', fmtKg(lote.cantidadEstimada)),

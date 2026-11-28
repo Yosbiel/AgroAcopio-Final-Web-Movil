@@ -5,6 +5,7 @@ import 'cuenta/cuenta_view.dart';
 import 'lotes/lista_lotes_view.dart';
 import 'precios/precios_view.dart';
 import 'sesion_viewmodel.dart';
+import 'app.dart';
 
 // Pantalla principal: tres pestañas abajo y un menú arriba.
 class HomeView extends StatefulWidget {
@@ -41,14 +42,17 @@ class _HomeViewState extends State<HomeView> {
 
     return Scaffold(
       appBar: AppBar(
+        flexibleSpace: Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF0F3D22), Color(0xFF166534), Color(0xFF22A05A)], begin: Alignment.topLeft, end: Alignment.bottomRight))),
         title: Text(_titulos[_pestana]),
         actions: [
           PopupMenuButton<String>(
             onSelected: (v) {
               if (v == 'salir') _cerrarSesion();
+              if (v == 'tema') context.read<TemaApp>().alternar();
             },
             itemBuilder: (_) => [
               PopupMenuItem(enabled: false, child: Text('${sesion.nombre} (${sesion.codigo})')),
+              PopupMenuItem(value: 'tema', child: Row(children: [Icon(context.watch<TemaApp>().oscuro ? Icons.light_mode_outlined : Icons.dark_mode_outlined), const SizedBox(width: 10), Text(context.watch<TemaApp>().oscuro ? 'Modo claro' : 'Modo oscuro')])),
               const PopupMenuItem(value: 'salir', child: Text('Cerrar sesión')),
             ],
           ),

@@ -65,7 +65,7 @@ class _Contenido extends StatelessWidget {
               children: [
                 _Totales(cuenta: cuenta),
                 const SizedBox(height: 20),
-                Text('Pagos recibidos', style: Theme.of(context).textTheme.titleMedium),
+                Text('Pagos recibidos', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
                 if (vm.pagos.isEmpty)
                   const Padding(
@@ -103,13 +103,13 @@ class _Totales extends StatelessWidget {
         Card(
           color: colores.primaryContainer,
           child: Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(24),
             child: Column(
               children: [
                 const Text('Saldo pendiente'),
                 const SizedBox(height: 4),
                 Text(fmtDinero(cuenta.saldo),
-                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold)),
+                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold, color: colores.onPrimaryContainer)),
                 const SizedBox(height: 2),
                 Text(cuenta.saldo > 0 ? 'Lo que el centro le debe' : 'Está al día'),
               ],

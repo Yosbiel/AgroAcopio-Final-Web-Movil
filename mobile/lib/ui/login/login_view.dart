@@ -56,15 +56,15 @@ class _FormularioLoginState extends State<_FormularioLogin> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(Icons.eco, size: 72, color: colores.primary),
-                  const SizedBox(height: 8),
+                  Container(height: 150, decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF0F3D22), Color(0xFF22A05A)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(28), boxShadow: [BoxShadow(color: const Color(0xFF15803D).withOpacity(.22), blurRadius: 22, offset: const Offset(0, 8))]), child: const Center(child: Icon(Icons.eco_rounded, size: 76, color: Colors.white))),
+                  const SizedBox(height: 18),
                   Text('AgroAcopio',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineMedium),
                   const SizedBox(height: 4),
                   const Text('Entre con su código de productor',
                       textAlign: TextAlign.center),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 30),
                   TextField(
                     controller: _codigo,
                     textCapitalization: TextCapitalization.characters,

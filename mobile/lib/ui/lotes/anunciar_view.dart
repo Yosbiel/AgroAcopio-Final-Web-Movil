@@ -104,7 +104,7 @@ class _FormularioState extends State<_Formulario> {
     return Scaffold(
       appBar: AppBar(title: const Text('Anunciar entrega')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
         children: [
           if (!context.watch<ConexionService>().enLinea)
             Container(
@@ -147,7 +147,7 @@ class _FormularioState extends State<_Formulario> {
           ),
           const SizedBox(height: 20),
           Text('Fotos del lote (opcional) · ${vm.fotos.length} de ${Config.maxFotos}',
-              style: Theme.of(context).textTheme.titleSmall),
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
