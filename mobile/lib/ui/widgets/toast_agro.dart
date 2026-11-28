@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
+import '../tema/tokens.dart';
 
 enum TipoToast { exito, error, aviso, info }
 
-// Notificación flotante con el estilo de los avisos de la web AgroAcopio.
-void mostrarToastAgro(BuildContext context, String mensaje, {TipoToast tipo = TipoToast.info, Duration duracion = const Duration(milliseconds: 3800)}) {
-  final messenger = ScaffoldMessenger.of(context);
-  messenger.clearSnackBars();
-  final oscuro = Theme.of(context).brightness == Brightness.dark;
+// Aviso breve que aparece abajo y se va solo (reemplaza al SnackBar por defecto).
+void mostrarToastAgro(
+  BuildContext context,
+  String mensaje, {
+  TipoToast tipo = TipoToast.info,
+  Duration duracion = const Duration(milliseconds: 3800),
+}) {
+  final c = context.agro;
   final color = switch (tipo) {
-    TipoToast.exito => const Color(0xFF15803D),
-    TipoToast.error => const Color(0xFFDC2626),
-    TipoToast.aviso => const Color(0xFFF0900F),
-    TipoToast.info => const Color(0xFF2563EB),
+    TipoToast.exito => c.verde,
+    TipoToast.error => c.malo,
+    TipoToast.aviso => c.ambar,
+    TipoToast.info => c.suave,
   };
   final icono = switch (tipo) {
     TipoToast.exito => Icons.check_circle_rounded,
@@ -19,19 +23,40 @@ void mostrarToastAgro(BuildContext context, String mensaje, {TipoToast tipo = Ti
     TipoToast.aviso => Icons.warning_rounded,
     TipoToast.info => Icons.info_rounded,
   };
-  messenger.showSnackBar(SnackBar(
-    duration: duracion,
-    backgroundColor: oscuro ? const Color(0xFF132519) : Colors.white,
-    elevation: 14,
-    behavior: SnackBarBehavior.floating,
-    margin: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-    padding: EdgeInsets.zero,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: color.withOpacity(.22))),
-    content: Row(children: [
-      Container(width: 5, height: 54, decoration: BoxDecoration(color: color, borderRadius: const BorderRadius.horizontal(left: Radius.circular(16)))),
-      const SizedBox(width: 12), Icon(icono, color: color), const SizedBox(width: 10),
-      Expanded(child: Text(mensaje, style: TextStyle(color: oscuro ? const Color(0xFFE8F5EC) : const Color(0xFF12281A), fontWeight: FontWeight.w600))),
-      const SizedBox(width: 12),
-    ]),
-  ));
+
+  final mensajero = ScaffoldMessenger.of(context);
+  mensajero.hideCurrentSnackBar();
+  mensajero.showSnackBar(
+    SnackBar(
+      behavior: SnackBarBehavior.floating,
+      duration: duracion,
+      elevation: 0,
+      backgroundColor: Colors.transparent,
+      margin: const EdgeInsets.fromLTRB(Espacio.l, 0, Espacio.l, Espacio.l),
+      padding: EdgeInsets.zero,
+      content: Container(
+        padding: const EdgeInsets.symmetric(horizontal: Espacio.l, vertical: Espacio.m),
+        decoration: BoxDecoration(
+          color: c.tarjeta,
+          borderRadius: BorderRadius.circular(Radios.medio),
+          border: Border(left: BorderSide(color: color, width: 5)),
+          boxShadow: const [
+            BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, 6)),
+          ],
+        ),
+        child: Row(
+          children: [
+            Icon(icono, color: color, size: 22),
+            const SizedBox(width: Espacio.m),
+            Expanded(
+              child: Text(
+                mensaje,
+                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: c.tinta),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

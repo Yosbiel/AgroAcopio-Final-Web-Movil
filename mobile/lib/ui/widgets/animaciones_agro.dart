@@ -1,42 +1,137 @@
 import 'package:flutter/material.dart';
+import '../tema/tokens.dart';
 
-// Entrada ligera para contenido; se mantiene discreta y no bloquea interacción.
+// Hace que su contenido aparezca subiendo un poco y apareciendo (con una demora opcional,
+// para que las listas entren una fila tras otra). Si el teléfono pidió reducir el movimiento,
+// muestra el contenido tal cual.
 class EntradaAgro extends StatefulWidget {
   final Widget child;
   final Duration demora;
   const EntradaAgro({super.key, required this.child, this.demora = Duration.zero});
+
   @override
   State<EntradaAgro> createState() => _EntradaAgroState();
 }
-class _EntradaAgroState extends State<EntradaAgro> with SingleTickerProviderStateMixin {
-  late final AnimationController _control = AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
-  late final Animation<double> _opacidad = CurvedAnimation(parent: _control, curve: Curves.easeOut);
-  late final Animation<Offset> _desplazamiento = Tween(begin: const Offset(0, .035), end: Offset.zero).animate(CurvedAnimation(parent: _control, curve: Curves.easeOutCubic));
-  @override void initState() { super.initState(); Future.delayed(widget.demora, () { if (mounted) _control.forward(); }); }
-  @override void dispose() { _control.dispose(); super.dispose(); }
-  @override Widget build(BuildContext context) => FadeTransition(opacity: _opacidad, child: SlideTransition(position: _desplazamiento, child: widget.child));
-}
 
-// Brillo deslizante reutilizable para estados de carga.
-class BrilloAgro extends StatefulWidget {
-  final Widget child;
-  const BrilloAgro({super.key, required this.child});
-  @override State<BrilloAgro> createState() => _BrilloAgroState();
-}
-class _BrilloAgroState extends State<BrilloAgro> with SingleTickerProviderStateMixin {
-  late final AnimationController _control = AnimationController(vsync: this, duration: const Duration(milliseconds: 1450))..repeat();
-  @override void dispose() { _control.dispose(); super.dispose(); }
-  @override Widget build(BuildContext context) {
-    final base = Theme.of(context).brightness == Brightness.dark ? const Color(0xFF1D3A29) : const Color(0xFFE8F2EB);
-    return AnimatedBuilder(animation: _control, builder: (context, _) => ShaderMask(shaderCallback: (bounds) => LinearGradient(begin: Alignment(-1.5 + 3 * _control.value, 0), end: Alignment(-.5 + 3 * _control.value, 0), colors: [base, base.withOpacity(.55), base]).createShader(bounds), blendMode: BlendMode.srcATop, child: widget.child));
+class _EntradaAgroState extends State<EntradaAgro> with SingleTickerProviderStateMixin {
+  late final AnimationController _control =
+      AnimationController(vsync: this, duration: Mov.lento);
+  late final Animation<double> _curva = CurvedAnimation(parent: _control, curve: Mov.curva);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.demora == Duration.zero) {
+      _control.forward();
+    } else {
+      Future.delayed(widget.demora, () {
+        if (mounted) _control.forward();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _control.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (context.sinAnimaciones) return widget.child;
+    return FadeTransition(
+      opacity: _curva,
+      child: SlideTransition(
+        position: Tween<Offset>(begin: const Offset(0, 0.06), end: Offset.zero).animate(_curva),
+        child: widget.child,
+      ),
+    );
   }
 }
 
+// Brillo que recorre su contenido mientras algo carga (efecto "esqueleto").
+class BrilloAgro extends StatefulWidget {
+  final Widget child;
+  const BrilloAgro({super.key, required this.child});
+
+  @override
+  State<BrilloAgro> createState() => _BrilloAgroState();
+}
+
+class _BrilloAgroState extends State<BrilloAgro> with SingleTickerProviderStateMixin {
+  late final AnimationController _control =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat();
+
+  @override
+  void dispose() {
+    _control.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (context.sinAnimaciones) return widget.child;
+    return AnimatedBuilder(
+      animation: _control,
+      child: widget.child,
+      builder: (context, hijo) => ShaderMask(
+        blendMode: BlendMode.srcATop,
+        shaderCallback: (caja) {
+          final x = -1.0 + _control.value * 3.0;
+          return LinearGradient(
+            begin: Alignment(x - 1, 0),
+            end: Alignment(x, 0),
+            colors: [Colors.white.withAlpha(0), Colors.white.withAlpha(120), Colors.white.withAlpha(0)],
+          ).createShader(caja);
+        },
+        child: hijo,
+      ),
+    );
+  }
+}
+
+// Esqueleto de carga: tres tarjetas grises con brillo.
 class CargaAgro extends StatelessWidget {
   const CargaAgro({super.key});
-  @override Widget build(BuildContext context) {
-    return BrilloAgro(child: Column(children: List.generate(3, (i) {
-      return Container(height: 82, margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 7), decoration: BoxDecoration(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF1D3A29) : const Color(0xFFE8F2EB), borderRadius: BorderRadius.circular(18)));
-    })));
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.agro;
+    return BrilloAgro(
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(Espacio.l),
+        children: [
+          for (var i = 0; i < 3; i++)
+            Container(
+              height: 84,
+              margin: const EdgeInsets.only(bottom: Espacio.m),
+              decoration: BoxDecoration(
+                color: c.panel,
+                borderRadius: BorderRadius.circular(Radios.grande),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// Número que "cuenta" desde 0 hasta su valor (y entre valores cuando cambia).
+class ContadorAgro extends StatelessWidget {
+  final double valor;
+  final String Function(double) formato;
+  final TextStyle? estilo;
+
+  const ContadorAgro({super.key, required this.valor, required this.formato, this.estilo});
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: valor),
+      duration: context.sinAnimaciones ? Duration.zero : const Duration(milliseconds: 900),
+      curve: Curves.easeOutCubic,
+      builder: (context, v, _) => Text(formato(v), style: estilo),
+    );
   }
 }

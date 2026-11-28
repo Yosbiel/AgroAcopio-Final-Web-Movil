@@ -64,6 +64,14 @@ class _Contenido extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                // Datos del productor: así su código se ve también sin conexión.
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.badge_outlined),
+                    title: Text(cuenta.nombre),
+                    subtitle: Text('Código de productor: ${cuenta.codigo}'),
+                  ),
+                ),
                 _Totales(cuenta: cuenta),
                 const SizedBox(height: 20),
                 Text('Pagos recibidos', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),

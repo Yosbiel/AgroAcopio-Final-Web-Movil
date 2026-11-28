@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../data/services/conexion_service.dart';
+import 'acerca_de.dart';
+import 'app.dart';
 import 'cuenta/cuenta_view.dart';
 import 'lotes/lista_lotes_view.dart';
 import 'precios/precios_view.dart';
 import 'sesion_viewmodel.dart';
-import 'app.dart';
+import 'tema/tokens.dart';
+import 'widgets/agro_app_bar.dart';
+import 'widgets/agro_dialogo.dart';
+import 'widgets/agro_navegacion.dart';
+import 'widgets/boton_cuadrado.dart';
+import 'widgets/punto_en_vivo.dart';
 
-// Pantalla principal: tres pestañas abajo y un menú arriba.
+// Pantalla principal: cabecera arriba, tres pestañas abajo.
 class HomeView extends StatefulWidget {
   const HomeView({super.key});
 
@@ -15,69 +22,133 @@ class HomeView extends StatefulWidget {
   State<HomeView> createState() => _HomeViewState();
 }
 
-class _HomeViewState extends State<HomeView> {
+class _HomeViewState extends State<HomeView> with SingleTickerProviderStateMixin {
   int _pestana = 0;
-  static const _titulos = ['Mis lotes', 'Mi cuenta', 'Precios'];
 
-  Future<void> _cerrarSesion() async {
-    final vm = context.read<SesionViewModel>();
-    final confirmado = await showDialog<bool>(
+  // Se usa un desvanecido al cambiar de pestaña; las pantallas se conservan (no se vuelven a cargar).
+  late final AnimationController _fundido =
+      AnimationController(vsync: this, duration: Mov.normal, value: 1);
+
+  static const _titulos = ['Mis lotes', 'Mi cuenta', 'Precios'];
+  static const _destinos = [
+    DestinoNav(
+      icono: Icons.inventory_2_outlined,
+      iconoActivo: Icons.inventory_2_rounded,
+      texto: 'Mis lotes',
+    ),
+    DestinoNav(
+      icono: Icons.account_balance_wallet_outlined,
+      iconoActivo: Icons.account_balance_wallet_rounded,
+      texto: 'Mi cuenta',
+    ),
+    DestinoNav(
+      icono: Icons.sell_outlined,
+      iconoActivo: Icons.sell_rounded,
+      texto: 'Precios',
+    ),
+  ];
+
+  @override
+  void dispose() {
+    _fundido.dispose();
+    super.dispose();
+  }
+
+  void _cambiarPestana(int i) {
+    if (i == _pestana) return;
+    setState(() => _pestana = i);
+    if (!context.sinAnimaciones) _fundido.forward(from: 0.3);
+  }
+
+  // Menú del botón "···": Acerca de y Cerrar sesión.
+  Future<void> _abrirMenu() async {
+    final enLinea = context.read<ConexionService>().enLinea;
+    final sesion = context.read<SesionViewModel>();
+    final url = sesion.sesion?.url ?? '';
+
+    final accion = await showModalBottomSheet<String>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Cerrar sesión'),
-        content: const Text('Se borrarán los datos guardados en este teléfono. ¿Continuar?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Sí')),
-        ],
-      ),
+      builder: (c) {
+        final colores = c.agro;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(Espacio.m, 0, Espacio.m, Espacio.l),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radios.medio)),
+                  leading: Icon(Icons.info_outline_rounded, color: colores.verde),
+                  title: const Text('Acerca de', style: TextStyle(fontWeight: FontWeight.w600)),
+                  onTap: () => Navigator.pop(c, 'acerca'),
+                ),
+                ListTile(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radios.medio)),
+                  leading: Icon(Icons.logout_rounded, color: colores.malo),
+                  title: Text('Cerrar sesión',
+                      style: TextStyle(fontWeight: FontWeight.w600, color: colores.malo)),
+                  onTap: () => Navigator.pop(c, 'salir'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
-    if (confirmado == true) await vm.salir();
+    if (!mounted) return;
+
+    if (accion == 'acerca') {
+      await mostrarAcercaDe(context, enLinea: enLinea, url: url);
+    } else if (accion == 'salir') {
+      final confirmado = await confirmarAgro(
+        context,
+        titulo: 'Cerrar sesión',
+        mensaje: 'Se borrarán los datos guardados en este teléfono. ¿Continuar?',
+        textoSi: 'Sí, cerrar sesión',
+        destructivo: true,
+        icono: Icons.logout_rounded,
+      );
+      if (confirmado) await sesion.salir();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final sesion = context.watch<SesionViewModel>().sesion!;
+    final sesion = context.watch<SesionViewModel>().sesion;
+    if (sesion == null) return const SizedBox.shrink();
     final enLinea = context.watch<ConexionService>().enLinea;
+    final tema = context.watch<TemaApp>();
 
     return Scaffold(
-      appBar: AppBar(
-        flexibleSpace: Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF0F3D22), Color(0xFF166534), Color(0xFF22A05A)], begin: Alignment.topLeft, end: Alignment.bottomRight))),
-        title: Text(_titulos[_pestana]),
-        actions: [
-          PopupMenuButton<String>(
-            onSelected: (v) {
-              if (v == 'salir') _cerrarSesion();
-              if (v == 'tema') context.read<TemaApp>().alternar();
-            },
-            itemBuilder: (_) => [
-              PopupMenuItem(enabled: false, child: Text('${sesion.nombre} (${sesion.codigo})')),
-              PopupMenuItem(value: 'tema', child: Row(children: [Icon(context.watch<TemaApp>().oscuro ? Icons.light_mode_outlined : Icons.dark_mode_outlined), const SizedBox(width: 10), Text(context.watch<TemaApp>().oscuro ? 'Modo claro' : 'Modo oscuro')])),
-              const PopupMenuItem(value: 'salir', child: Text('Cerrar sesión')),
-            ],
+      appBar: AgroAppBar(
+        titulo: _titulos[_pestana],
+        subtitulo: '${sesion.nombre} · ${sesion.codigo}',
+        acciones: [
+          PuntoEnVivo(enLinea: enLinea),
+          const SizedBox(width: 4),
+          BotonCuadrado(
+            icono: tema.oscuro ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+            tooltip: tema.oscuro ? 'Tema claro' : 'Tema oscuro',
+            onTap: tema.alternar,
+          ),
+          BotonCuadrado(
+            icono: Icons.more_horiz_rounded,
+            tooltip: 'Menú',
+            onTap: _abrirMenu,
           ),
         ],
       ),
-      body: Column(
-        children: [
-          if (!enLinea)
-            Container(
-              width: double.infinity,
-              color: Colors.red.shade100,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              child: const Text('Sin conexión con el servidor', style: TextStyle(fontSize: 12.5)),
-            ),
-          Expanded(child: AnimatedSwitcher(duration: const Duration(milliseconds: 280), transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: SlideTransition(position: Tween(begin: const Offset(0, .025), end: Offset.zero).animate(animation), child: child)), child: KeyedSubtree(key: ValueKey(_pestana), child: [const ListaLotesView(), const CuentaView(), const PreciosView()][_pestana]))),
-        ],
+      body: FadeTransition(
+        opacity: _fundido,
+        child: IndexedStack(
+          index: _pestana,
+          children: const [ListaLotesView(), CuentaView(), PreciosView()],
+        ),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _pestana,
-        onDestinationSelected: (i) => setState(() => _pestana = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.inventory_2_outlined), label: 'Mis lotes'),
-          NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), label: 'Mi cuenta'),
-          NavigationDestination(icon: Icon(Icons.sell_outlined), label: 'Precios'),
-        ],
+      bottomNavigationBar: AgroNavegacion(
+        indice: _pestana,
+        destinos: _destinos,
+        alElegir: _cambiarPestana,
       ),
     );
   }
