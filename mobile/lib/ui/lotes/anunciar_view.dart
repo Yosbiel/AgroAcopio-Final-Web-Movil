@@ -9,6 +9,7 @@ import '../../data/repositories/lotes_repository.dart';
 import '../../data/services/conexion_service.dart';
 import '../sesion_viewmodel.dart';
 import 'anunciar_viewmodel.dart';
+import '../widgets/animaciones_agro.dart';
 
 // Pantalla para anunciar una entrega: producto, kilos, fecha y hasta 3 fotos.
 class AnunciarView extends StatelessWidget {
@@ -192,10 +193,7 @@ class _FormularioState extends State<_Formulario> {
               ),
             ],
           ),
-          if (vm.error.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Text(vm.error, style: TextStyle(color: colores.error)),
-          ],
+          if (vm.error.isNotEmpty) ...[const SizedBox(height: 12), Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: colores.errorContainer, borderRadius: BorderRadius.circular(14)), child: Row(children: [Icon(Icons.error_outline, color: colores.error), const SizedBox(width: 8), Expanded(child: Text(vm.error, style: TextStyle(color: colores.error)))])),],
           const SizedBox(height: 20),
           FilledButton(
             onPressed: vm.puedeEnviar ? () => _enviar(vm) : null,

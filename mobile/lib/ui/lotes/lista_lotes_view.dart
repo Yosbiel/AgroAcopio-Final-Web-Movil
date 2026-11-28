@@ -7,6 +7,7 @@ import '../../data/repositories/lotes_repository.dart';
 import '../../data/services/conexion_service.dart';
 import '../sesion_viewmodel.dart';
 import '../widgets/aviso_cache.dart';
+import '../widgets/animaciones_agro.dart';
 import '../widgets/etiqueta_etapa.dart';
 import 'anunciar_view.dart';
 import 'detalle_lote_view.dart';
@@ -134,7 +135,7 @@ class _Cuerpo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (vm.cargando && vm.lotes.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const CargaAgro();
     }
     if (vm.error.isNotEmpty && vm.lotes.isEmpty) {
       return Center(
@@ -164,7 +165,7 @@ class _Cuerpo extends StatelessWidget {
           : ListView.builder(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 90),
               itemCount: vm.lotes.length,
-              itemBuilder: (context, i) => _TarjetaLote(lote: vm.lotes[i]),
+              itemBuilder: (context, i) => EntradaAgro(demora: Duration(milliseconds: i < 5 ? i * 45 : 0), child: _TarjetaLote(lote: vm.lotes[i])),
             ),
     );
   }

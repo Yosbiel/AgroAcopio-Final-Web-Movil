@@ -6,6 +6,7 @@ import '../../data/models/producto.dart';
 import '../../data/repositories/catalogo_repository.dart';
 import '../../data/services/conexion_service.dart';
 import '../widgets/aviso_cache.dart';
+import '../widgets/animaciones_agro.dart';
 import 'precios_viewmodel.dart';
 
 // Pestaña "Precios": ayuda al productor a decidir qué le conviene entregar.
@@ -32,7 +33,7 @@ class _Contenido extends StatelessWidget {
     final vm = context.watch<PreciosViewModel>();
 
     if (vm.cargando && vm.productos.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const CargaAgro();
     }
     if (vm.productos.isEmpty) {
       return Center(
@@ -73,7 +74,7 @@ class _Contenido extends StatelessWidget {
                 Text('Precio vigente por producto',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
-                for (final p in vm.productos) _TarjetaProducto(producto: p),
+                for (var i = 0; i < vm.productos.length; i++) EntradaAgro(demora: Duration(milliseconds: i < 5 ? i * 40 : 0), child: _TarjetaProducto(producto: vm.productos[i])),
               ],
             ),
           ),

@@ -9,6 +9,8 @@ import '../../data/services/conexion_service.dart';
 import '../widgets/aviso_cache.dart';
 import '../widgets/etiqueta_etapa.dart';
 import 'detalle_lote_viewmodel.dart';
+import '../widgets/toast_agro.dart';
+import '../widgets/animaciones_agro.dart';
 
 // Detalle de un lote: datos, línea de tiempo y botón para cancelar.
 class DetalleLoteView extends StatelessWidget {
@@ -47,9 +49,7 @@ class _Contenido extends StatelessWidget {
     if (confirmado != true) return;
     final ok = await vm.cancelar();
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(ok ? 'Anuncio cancelado.' : vm.errorAccion)),
-    );
+    mostrarToastAgro(context, ok ? 'Anuncio cancelado correctamente.' : vm.errorAccion, tipo: ok ? TipoToast.exito : TipoToast.error);
   }
 
   @override
@@ -82,11 +82,11 @@ class _Contenido extends StatelessWidget {
                     Text(vm.error, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                   ],
                   const SizedBox(height: 12),
-                  _Datos(lote: lote),
+                  EntradaAgro(child: _Datos(lote: lote)),
                   const SizedBox(height: 16),
                   Text('Línea de tiempo', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
-                  _LineaDeTiempo(eventos: vm.eventos, sinConexion: vm.desactualizado),
+                  EntradaAgro(demora: const Duration(milliseconds: 100), child: _LineaDeTiempo(eventos: vm.eventos, sinConexion: vm.desactualizado)),
                   if (lote.puedeCancelar) ...[
                     const SizedBox(height: 16),
                     OutlinedButton.icon(

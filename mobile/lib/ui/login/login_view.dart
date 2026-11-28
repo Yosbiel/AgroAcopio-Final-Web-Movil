@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../data/repositories/sesion_repository.dart';
 import '../sesion_viewmodel.dart';
 import 'login_viewmodel.dart';
+import '../widgets/animaciones_agro.dart';
 
 // Pantalla de entrada: el productor escribe su código una sola vez.
 class LoginView extends StatelessWidget {
@@ -53,10 +54,10 @@ class _FormularioLoginState extends State<_FormularioLogin> {
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
+              child: EntradaAgro(child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(height: 150, decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF0F3D22), Color(0xFF22A05A)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(28), boxShadow: [BoxShadow(color: const Color(0xFF15803D).withOpacity(.22), blurRadius: 22, offset: const Offset(0, 8))]), child: const Center(child: Icon(Icons.eco_rounded, size: 76, color: Colors.white))),
+                  EntradaAgro(child: Container(height: 150, decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF0F3D22), Color(0xFF166534), Color(0xFF22A05A)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(28), boxShadow: [BoxShadow(color: const Color(0xFF15803D).withOpacity(.22), blurRadius: 22, offset: const Offset(0, 8))]), child: Stack(children: [const Center(child: Icon(Icons.eco_rounded, size: 76, color: Colors.white)), Positioned.fill(child: IgnorePointer(child: ClipRRect(borderRadius: BorderRadius.circular(28), child: BrilloAgro(child: Container(color: Colors.white.withOpacity(.025))))))]))),
                   const SizedBox(height: 18),
                   Text('AgroAcopio',
                       textAlign: TextAlign.center,
@@ -84,10 +85,7 @@ class _FormularioLoginState extends State<_FormularioLogin> {
                       border: OutlineInputBorder(),
                     ),
                   ),
-                  if (vm.error.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Text(vm.error, style: TextStyle(color: colores.error)),
-                  ],
+                  if (vm.error.isNotEmpty) ...[const SizedBox(height: 12), Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: colores.errorContainer, borderRadius: BorderRadius.circular(14)), child: Row(children: [Icon(Icons.error_outline, color: colores.error), const SizedBox(width: 8), Expanded(child: Text(vm.error, style: TextStyle(color: colores.error)))])),],
                   const SizedBox(height: 20),
                   FilledButton(
                     onPressed: vm.ocupado ? null : () => vm.entrar(_codigo.text, _url.text),
@@ -97,7 +95,7 @@ class _FormularioLoginState extends State<_FormularioLogin> {
                     ),
                   ),
                 ],
-              ),
+              )),
             ),
           ),
         ),

@@ -6,6 +6,7 @@ import '../../data/repositories/cuenta_repository.dart';
 import '../../data/services/conexion_service.dart';
 import '../sesion_viewmodel.dart';
 import '../widgets/aviso_cache.dart';
+import '../widgets/animaciones_agro.dart';
 import 'cuenta_viewmodel.dart';
 
 // Pestaña "Mi cuenta": cuánto se le acredita, cuánto se le pagó y cuánto se le debe.
@@ -35,7 +36,7 @@ class _Contenido extends StatelessWidget {
     final cuenta = vm.cuenta;
 
     if (vm.cargando && cuenta == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const CargaAgro();
     }
     if (cuenta == null) {
       return Center(
@@ -73,14 +74,14 @@ class _Contenido extends StatelessWidget {
                     child: Text('Todavía no ha recibido pagos.'),
                   )
                 else
-                  for (final pago in vm.pagos)
-                    Card(
+                  for (var i = 0; i < vm.pagos.length; i++)
+                    EntradaAgro(demora: Duration(milliseconds: i < 5 ? i * 40 : 0), child: Card(
                       child: ListTile(
                         leading: const Icon(Icons.payments_outlined),
-                        title: Text(fmtDinero(pago.monto)),
-                        subtitle: Text(fmtFechaHora(pago.creado)),
+                        title: Text(fmtDinero(vm.pagos[i].monto)),
+                        subtitle: Text(fmtFechaHora(vm.pagos[i].creado)),
                       ),
-                    ),
+                    )),
               ],
             ),
           ),

@@ -67,12 +67,7 @@ class _HomeViewState extends State<HomeView> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               child: const Text('Sin conexión con el servidor', style: TextStyle(fontSize: 12.5)),
             ),
-          Expanded(
-            child: IndexedStack(
-              index: _pestana,
-              children: const [ListaLotesView(), CuentaView(), PreciosView()],
-            ),
-          ),
+          Expanded(child: AnimatedSwitcher(duration: const Duration(milliseconds: 280), transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: SlideTransition(position: Tween(begin: const Offset(0, .025), end: Offset.zero).animate(animation), child: child)), child: KeyedSubtree(key: ValueKey(_pestana), child: [const ListaLotesView(), const CuentaView(), const PreciosView()][_pestana]))),
         ],
       ),
       bottomNavigationBar: NavigationBar(
