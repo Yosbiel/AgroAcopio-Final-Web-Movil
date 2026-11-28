@@ -46,10 +46,13 @@ class _Contenido extends StatelessWidget {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: vm.puedeAnunciar
-            ? () => Navigator.push(
+            ? () async {
+                await Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const AnunciarView()),
-                )
+                );
+                vm.cargar(silencioso: true);
+              }
             : null,
         icon: const Icon(Icons.add),
         label: const Text('Anunciar entrega'),

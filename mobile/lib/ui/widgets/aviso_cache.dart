@@ -8,7 +8,7 @@ class AvisoCache extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cuando = fecha == null ? '' : ' del ${fmtFechaCache(fecha!)}';
+    final cuando = fecha == null ? ' guardados' : ' del ${fmtFechaCache(fecha!)}';
     return Container(
       width: double.infinity,
       color: Colors.amber.shade100,
