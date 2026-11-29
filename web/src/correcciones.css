@@ -1,0 +1,50 @@
+/* Correcciones de estilo (se cargan después de index.css). */
+
+/* 1. Ventanas emergentes.
+   Las animaciones de entrada dejaban la página "animándose" para siempre (fill-mode: both con transform),
+   y el navegador usa ese elemento como referencia de las ventanas fijas. Ahora cada animación termina
+   y suelta el elemento. */
+.pagina,
+.tarjeta,
+.ficha,
+.historial,
+.progreso,
+.mensaje,
+.fondo,
+.modal,
+.sel-lista,
+.historial li,
+tbody tr,
+.paso.hecho::before,
+.paso.actual::before {
+  animation-fill-mode: backwards;
+}
+tbody tr:has(.badge-pop) {
+  animation-fill-mode: backwards, backwards;
+}
+.mensaje-error {
+  animation-fill-mode: backwards, backwards;
+}
+
+/* La ventana cubre siempre toda la pantalla y, si es más alta que ella, se desplaza dentro. */
+.fondo {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.modal {
+  margin: auto;
+}
+
+/* 2. Campos de formulario: nunca se estiran ni se encogen por el espacio que sobre o falte. */
+.modal > * { flex-shrink: 0; }
+.campo > input,
+.campo > textarea,
+.campo > .sel { flex: none; }
+textarea {
+  resize: vertical;
+  min-height: 84px;
+  max-height: 220px;
+}
+.filtros { align-items: flex-start; }

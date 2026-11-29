@@ -29,20 +29,38 @@ function codigoUnico(coleccion, prefijo) {
   throw new Error("No se pudo generar un código único")
 }
 
+// Ejecuta una consulta que debe devolver UNA fila y la guarda en `modelo`.
+// Devuelve true si la encontró y false si de verdad no existe.
+// Cualquier otro fallo (por ejemplo, la base de datos ocupada un instante) se reintenta;
+// si persiste, se anota en el registro del servidor y se avisa con un mensaje honesto.
+function consultarUno(consulta, parametros, modelo) {
+  let ultimo = ""
+  for (let intento = 0; intento < 3; intento++) {
+    try {
+      $app.db().newQuery(consulta).bind(parametros).one(modelo)
+      return true
+    } catch (err) {
+      const texto = String(err)
+      if (texto.indexOf("no rows") !== -1) return false
+      ultimo = texto
+    }
+  }
+  $app.logger().error("Fallo al consultar la base de datos", "consulta", consulta, "error", ultimo)
+  throw new BadRequestError("No se pudo comprobar el dato en el servidor. Inténtelo de nuevo.")
+}
+
 // Mensajes claros para un despacho. El trigger de la BD es el que garantiza atómicamente.
 function validarDespacho(d) {
   const cantidad = d.getFloat("cantidad")
   if (!(cantidad > 0)) throw new BadRequestError("La cantidad a despachar debe ser mayor que cero.")
 
   const lote = new DynamicModel({ id: "", codigo: "", estado: "", producto: "", existencia: 0, vencimiento: "" })
-  try {
-    $app.db()
-      .newQuery("SELECT id, codigo, estado, producto, existencia, COALESCE(vencimiento, '') AS vencimiento FROM v_lotes WHERE id = {:id}")
-      .bind({ id: d.getString("lote") })
-      .one(lote)
-  } catch (_) {
-    throw new BadRequestError("El lote indicado no existe.")
-  }
+  const hayLote = consultarUno(
+    "SELECT id, codigo, estado, producto, existencia, COALESCE(vencimiento, '') AS vencimiento FROM v_lotes WHERE id = {:id}",
+    { id: d.getString("lote") },
+    lote
+  )
+  if (!hayLote) throw new BadRequestError("El lote indicado no existe.")
 
   if (lote.estado !== "aceptado") {
     throw new BadRequestError("Solo se pueden despachar lotes aceptados (el lote " + lote.codigo + " está " + lote.estado + ").")
@@ -83,15 +101,14 @@ function validarPago(p) {
     throw new BadRequestError("El monto del pago admite como máximo 2 decimales.")
   }
 
+  if (!p.getString("productor")) throw new BadRequestError("Debe indicar el productor.")
   const cuenta = new DynamicModel({ saldo: 0 })
-  try {
-    $app.db()
-      .newQuery("SELECT saldo FROM v_cuentas WHERE id = {:id}")
-      .bind({ id: p.getString("productor") })
-      .one(cuenta)
-  } catch (_) {
-    throw new BadRequestError("El productor indicado no existe.")
-  }
+  const hayCuenta = consultarUno(
+    "SELECT saldo FROM v_cuentas WHERE id = {:id}",
+    { id: p.getString("productor") },
+    cuenta
+  )
+  if (!hayCuenta) throw new BadRequestError("El productor indicado no existe.")
 
   if (monto > cuenta.saldo + 0.000001) {
     throw new BadRequestError(
