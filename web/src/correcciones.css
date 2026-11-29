@@ -48,3 +48,20 @@ textarea {
   max-height: 220px;
 }
 .filtros { align-items: flex-start; }
+
+/* 3. Tablas vacías: compactas.
+   Cuando una tabla solo tiene el mensaje de "no hay datos", se oculta la cabecera de columnas
+   (no aporta nada) y la fila queda en una sola línea, con la hojita al lado del texto. */
+table:has(td[colspan]) thead { display: none; }
+td[colspan] {
+  padding: 14px 16px;
+  border-top: 0;
+  font-size: 13.5px;
+}
+td[colspan]::before {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  margin: 0 10px 0 0;
+  vertical-align: middle;
+}
