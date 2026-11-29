@@ -23,6 +23,9 @@ class AnunciarViewModel extends ViewModelBase {
   final List<String> _fotos = [];
   bool _enviando = false;
   String _error = '';
+  String? _errorProducto;
+  String? _errorCantidad;
+  String? _errorFecha;
 
   AnunciarViewModel(this._lotes, this._catalogo, this._productorId, this._conexion) {
     _conexion.addListener(notificar);
@@ -37,6 +40,9 @@ class AnunciarViewModel extends ViewModelBase {
   List<String> get fotos => List.unmodifiable(_fotos);
   bool get enviando => _enviando;
   String get error => _error;
+  String? get errorProducto => _errorProducto;
+  String? get errorCantidad => _errorCantidad;
+  String? get errorFecha => _errorFecha;
   bool get puedeAgregarFotos => _fotos.length < Config.maxFotos;
 
   // Anunciar necesita el servidor.
@@ -62,11 +68,21 @@ class AnunciarViewModel extends ViewModelBase {
 
   void elegirProducto(String? id) {
     _productoId = id;
+    _errorProducto = null;
     notificar();
+  }
+
+  // Al escribir la cantidad se quita su error.
+  void limpiarErrorCantidad() {
+    if (_errorCantidad != null) {
+      _errorCantidad = null;
+      notificar();
+    }
   }
 
   void elegirFecha(DateTime fecha) {
     _fecha = _soloFecha(fecha);
+    _errorFecha = null;
     notificar();
   }
 
@@ -99,18 +115,16 @@ class AnunciarViewModel extends ViewModelBase {
     final cantidad = parseNumero(cantidadEscrita);
     final hoy = _soloFecha(DateTime.now());
 
-    if (_productoId == null) {
-      _error = 'Elija el producto.';
-    } else if (cantidad == null || cantidad <= 0) {
-      _error = 'La cantidad estimada debe ser un número mayor que cero.';
-    } else if (_fecha.isBefore(hoy)) {
-      _error = 'La fecha prevista no puede ser anterior a hoy.';
-    } else if (_fotos.length > Config.maxFotos) {
-      _error = 'Solo se pueden adjuntar ${Config.maxFotos} fotos.';
-    } else {
-      _error = '';
-    }
-    if (_error.isNotEmpty) {
+    // Cada error aparece bajo su campo.
+    _errorProducto = _productoId == null ? 'Elija el producto.' : null;
+    _errorCantidad = (cantidad == null || cantidad <= 0)
+        ? 'Escriba un número mayor que cero (por ejemplo 120 o 85,5).'
+        : null;
+    _errorFecha = _fecha.isBefore(hoy) ? 'La fecha prevista no puede ser anterior a hoy.' : null;
+    _error = _fotos.length > Config.maxFotos
+        ? 'Solo se pueden adjuntar ${Config.maxFotos} fotos.'
+        : '';
+    if (_errorProducto != null || _errorCantidad != null || _errorFecha != null || _error.isNotEmpty) {
       notificar();
       return null;
     }

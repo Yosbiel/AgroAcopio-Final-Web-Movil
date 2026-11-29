@@ -8,8 +8,15 @@ import '../../data/repositories/catalogo_repository.dart';
 import '../../data/repositories/lotes_repository.dart';
 import '../../data/services/conexion_service.dart';
 import '../sesion_viewmodel.dart';
-import 'anunciar_viewmodel.dart';
+import '../tema/tokens.dart';
+import '../widgets/agro_app_bar.dart';
+import '../widgets/agro_boton.dart';
+import '../widgets/agro_dialogo.dart';
+import '../widgets/agro_selector.dart';
 import '../widgets/animaciones_agro.dart';
+import '../widgets/aviso_error.dart';
+import '../widgets/campo_agro.dart';
+import 'anunciar_viewmodel.dart';
 
 // Pantalla para anunciar una entrega: producto, kilos, fecha y hasta 3 fotos.
 class AnunciarView extends StatelessWidget {
@@ -56,6 +63,7 @@ class _FormularioState extends State<_Formulario> {
       initialDate: vm.fecha.isBefore(inicio) ? inicio : vm.fecha,
       firstDate: inicio,
       lastDate: inicio.add(const Duration(days: 365)),
+      helpText: 'Fecha prevista de llegada',
     );
     if (elegida != null) vm.elegirFecha(elegida);
   }
@@ -72,7 +80,10 @@ class _FormularioState extends State<_Formulario> {
   Future<void> _desdeCamara(AnunciarViewModel vm) async {
     try {
       final foto = await _selector.pickImage(
-          source: ImageSource.camera, imageQuality: 80, maxWidth: 1600);
+        source: ImageSource.camera,
+        imageQuality: 80,
+        maxWidth: 1600,
+      );
       if (foto != null) vm.agregarFotos([foto.path]);
     } catch (_) {
       vm.mostrarError('No se pudo abrir la cámara.');
@@ -83,16 +94,11 @@ class _FormularioState extends State<_Formulario> {
   Future<void> _enviar(AnunciarViewModel vm) async {
     final lote = await vm.enviar(_cantidad.text);
     if (lote == null || !mounted) return;
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (c) => AlertDialog(
-        title: const Text('Entrega anunciada'),
-        content: Text('El código de su lote es:\n\n${lote.codigo}'),
-        actions: [
-          FilledButton(onPressed: () => Navigator.pop(c), child: const Text('Entendido')),
-        ],
-      ),
+    await avisoAgro(
+      context,
+      titulo: 'Entrega anunciada',
+      mensaje: 'Guarde el código de su lote para seguirlo en la app:',
+      destacado: lote.codigo,
     );
     if (mounted) Navigator.pop(context);
   }
@@ -100,76 +106,215 @@ class _FormularioState extends State<_Formulario> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<AnunciarViewModel>();
-    final colores = Theme.of(context).colorScheme;
+    final enLinea = context.watch<ConexionService>().enLinea;
+    final c = context.agro;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Anunciar entrega')),
+      appBar: const AgroAppBar(
+        titulo: 'Anunciar entrega',
+        subtitulo: 'Avise al centro qué va a llevar',
+        atras: true,
+      ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+        padding: const EdgeInsets.all(Espacio.l),
         children: [
-          if (!context.watch<ConexionService>().enLinea)
+          if (!enLinea) ...[
             Container(
-              padding: const EdgeInsets.all(10),
-              margin: const EdgeInsets.only(bottom: 12),
-              color: Colors.red.shade100,
-              child: const Text('Sin conexión: no se puede anunciar una entrega ahora.'),
+              padding: const EdgeInsets.all(Espacio.m),
+              decoration: BoxDecoration(
+                color: c.ambar.withAlpha(36),
+                borderRadius: BorderRadius.circular(Radios.medio),
+                border: Border.all(color: c.ambar.withAlpha(110)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.cloud_off_rounded, size: 20, color: c.ambarOscuro),
+                  const SizedBox(width: Espacio.s),
+                  const Expanded(child: Text('Sin conexión: no se puede anunciar una entrega ahora.')),
+                ],
+              ),
             ),
-          if (vm.cargandoProductos)
-            const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()))
-          else if (vm.errorCarga.isNotEmpty) ...[
-            Text(vm.errorCarga, style: TextStyle(color: colores.error)),
-            const SizedBox(height: 8),
-            OutlinedButton(onPressed: vm.cargarProductos, child: const Text('Reintentar')),
-          ] else
-            DropdownButtonFormField<String>(
-              value: vm.productoId,
-              decoration: const InputDecoration(labelText: 'Producto', border: OutlineInputBorder()),
-              items: [
-                for (final p in vm.productos) DropdownMenuItem(value: p.id, child: Text(p.nombre)),
-              ],
-              onChanged: vm.elegirProducto,
-            ),
-          const SizedBox(height: 16),
-          TextField(
+            const SizedBox(height: Espacio.l),
+          ],
+          EntradaAgro(child: _Producto(vm: vm)),
+          const SizedBox(height: Espacio.l),
+          CampoAgro(
+            etiqueta: 'Cantidad estimada (kg)',
             controller: _cantidad,
+            hint: 'Por ejemplo 120',
+            teclado: const TextInputType.numberWithOptions(decimal: true),
             maxLength: 12,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: 'Cantidad estimada (kg)',
-              border: OutlineInputBorder(),
-              counterText: '',
+            error: vm.errorCantidad,
+            onChanged: (_) => vm.limpiarErrorCantidad(),
+          ),
+          const SizedBox(height: Espacio.l),
+          _CampoFecha(vm: vm, alTocar: () => _elegirFecha(vm)),
+          const SizedBox(height: Espacio.xl),
+          _Fotos(vm: vm, alGaleria: () => _desdeGaleria(vm), alCamara: () => _desdeCamara(vm)),
+          if (vm.error.isNotEmpty) ...[
+            const SizedBox(height: Espacio.l),
+            AvisoError(vm.error),
+          ],
+          const SizedBox(height: Espacio.xl),
+          AgroBoton(
+            texto: 'Anunciar entrega',
+            icono: Icons.campaign_rounded,
+            brillo: true,
+            cargando: vm.enviando,
+            onPressed: vm.puedeEnviar ? () => _enviar(vm) : null,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Selector de producto con sus tres estados: cargando, error o lista.
+class _Producto extends StatelessWidget {
+  final AnunciarViewModel vm;
+  const _Producto({required this.vm});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.agro;
+    if (vm.cargandoProductos) {
+      return Container(
+        height: 76,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: c.panel, borderRadius: BorderRadius.circular(Radios.medio)),
+        child: const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.6)),
+      );
+    }
+    if (vm.errorCarga.isNotEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AvisoError(vm.errorCarga),
+          const SizedBox(height: Espacio.s),
+          AgroBoton(
+            texto: 'Reintentar',
+            tipo: TipoBoton.suave,
+            icono: Icons.refresh_rounded,
+            onPressed: vm.cargarProductos,
+          ),
+        ],
+      );
+    }
+    return AgroSelector<String>(
+      etiqueta: 'Producto',
+      placeholder: 'Elija el producto',
+      valor: vm.productoId,
+      error: vm.errorProducto,
+      opciones: [
+        for (final p in vm.productos)
+          OpcionAgro<String>(p.id, p.nombre, detalle: '${fmtDinero(p.precioKg)} por kg · dura ${p.vidaUtilDias} días'),
+      ],
+      onChanged: vm.elegirProducto,
+    );
+  }
+}
+
+// Campo de fecha: se ve como los demás, y al tocarlo abre el calendario.
+class _CampoFecha extends StatelessWidget {
+  final AnunciarViewModel vm;
+  final VoidCallback alTocar;
+  const _CampoFecha({required this.vm, required this.alTocar});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.agro;
+    final error = vm.errorFecha;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Fecha prevista de llegada',
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.suave)),
+        const SizedBox(height: 6),
+        Material(
+          color: c.panel,
+          borderRadius: BorderRadius.circular(Radios.medio),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(Radios.medio),
+            onTap: alTocar,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 52),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(Radios.medio),
+                border: error != null ? Border.all(color: c.malo, width: 1.5) : null,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(fmtDia(fechaParaServidor(vm.fecha)), style: const TextStyle(fontSize: 15)),
+                  ),
+                  Icon(Icons.event_rounded, color: c.suave),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 16),
-          OutlinedButton.icon(
-            onPressed: () => _elegirFecha(vm),
-            icon: const Icon(Icons.event),
-            label: Text('Fecha prevista de llegada: ${fmtDia(fechaParaServidor(vm.fecha))}'),
+        ),
+        if (error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.error_outline_rounded, size: 16, color: c.malo),
+                const SizedBox(width: 6),
+                Expanded(child: Text(error, style: TextStyle(fontSize: 12.5, color: c.malo))),
+              ],
+            ),
           ),
-          const SizedBox(height: 20),
-          Text('Fotos del lote (opcional) · ${vm.fotos.length} de ${Config.maxFotos}',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
+      ],
+    );
+  }
+}
+
+// Fotos del lote: miniaturas con su botón para quitarlas y botones para agregar más.
+class _Fotos extends StatelessWidget {
+  final AnunciarViewModel vm;
+  final VoidCallback alGaleria;
+  final VoidCallback alCamara;
+  const _Fotos({required this.vm, required this.alGaleria, required this.alCamara});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.agro;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text('Fotos del lote (opcional)',
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.suave)),
+            const Spacer(),
+            Text('${vm.fotos.length} de ${Config.maxFotos}',
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.verde)),
+          ],
+        ),
+        if (vm.fotos.isNotEmpty) ...[
+          const SizedBox(height: Espacio.s),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: Espacio.s,
+            runSpacing: Espacio.s,
             children: [
               for (var i = 0; i < vm.fotos.length; i++)
                 Stack(
                   children: [
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.file(File(vm.fotos[i]), width: 90, height: 90, fit: BoxFit.cover),
+                      borderRadius: BorderRadius.circular(Radios.medio),
+                      child: Image.file(File(vm.fotos[i]), width: 92, height: 92, fit: BoxFit.cover),
                     ),
                     Positioned(
-                      top: 0,
-                      right: 0,
+                      top: 4,
+                      right: 4,
                       child: InkWell(
                         onTap: () => vm.quitarFoto(i),
                         child: const CircleAvatar(
-                          radius: 11,
+                          radius: 12,
                           backgroundColor: Colors.black54,
-                          child: Icon(Icons.close, size: 14, color: Colors.white),
+                          child: Icon(Icons.close_rounded, size: 15, color: Colors.white),
                         ),
                       ),
                     ),
@@ -177,33 +322,30 @@ class _FormularioState extends State<_Formulario> {
                 ),
             ],
           ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              OutlinedButton.icon(
-                onPressed: vm.puedeAgregarFotos ? () => _desdeGaleria(vm) : null,
-                icon: const Icon(Icons.photo_library_outlined),
-                label: const Text('Galería'),
-              ),
-              const SizedBox(width: 8),
-              OutlinedButton.icon(
-                onPressed: vm.puedeAgregarFotos ? () => _desdeCamara(vm) : null,
-                icon: const Icon(Icons.photo_camera_outlined),
-                label: const Text('Cámara'),
-              ),
-            ],
-          ),
-          if (vm.error.isNotEmpty) ...[const SizedBox(height: 12), Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: colores.errorContainer, borderRadius: BorderRadius.circular(14)), child: Row(children: [Icon(Icons.error_outline, color: colores.error), const SizedBox(width: 8), Expanded(child: Text(vm.error, style: TextStyle(color: colores.error)))])),],
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: vm.puedeEnviar ? () => _enviar(vm) : null,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(vm.enviando ? 'Enviando…' : 'Anunciar entrega'),
-            ),
-          ),
         ],
-      ),
+        const SizedBox(height: Espacio.s),
+        Row(
+          children: [
+            Expanded(
+              child: AgroBoton(
+                texto: 'Galería',
+                icono: Icons.photo_library_outlined,
+                tipo: TipoBoton.suave,
+                onPressed: vm.puedeAgregarFotos ? alGaleria : null,
+              ),
+            ),
+            const SizedBox(width: Espacio.m),
+            Expanded(
+              child: AgroBoton(
+                texto: 'Cámara',
+                icono: Icons.photo_camera_outlined,
+                tipo: TipoBoton.suave,
+                onPressed: vm.puedeAgregarFotos ? alCamara : null,
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

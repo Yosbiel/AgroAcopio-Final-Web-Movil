@@ -6,13 +6,19 @@ import '../../data/models/evento.dart';
 import '../../data/models/lote.dart';
 import '../../data/repositories/lotes_repository.dart';
 import '../../data/services/conexion_service.dart';
-import '../widgets/aviso_cache.dart';
-import '../widgets/etiqueta_etapa.dart';
-import 'detalle_lote_viewmodel.dart';
-import '../widgets/toast_agro.dart';
+import '../tema/tokens.dart';
+import '../widgets/agro_app_bar.dart';
+import '../widgets/agro_boton.dart';
+import '../widgets/agro_dialogo.dart';
+import '../widgets/agro_etapas.dart';
 import '../widgets/animaciones_agro.dart';
+import '../widgets/aviso_cache.dart';
+import '../widgets/aviso_error.dart';
+import '../widgets/etiqueta_etapa.dart';
+import '../widgets/toast_agro.dart';
+import 'detalle_lote_viewmodel.dart';
 
-// Detalle de un lote: datos, línea de tiempo y botón para cancelar.
+// Detalle de un lote: etapas, datos, línea de tiempo y botón para cancelar.
 class DetalleLoteView extends StatelessWidget {
   final Lote lote;
   const DetalleLoteView({super.key, required this.lote});
@@ -35,30 +41,37 @@ class _Contenido extends StatelessWidget {
 
   // Pide confirmación antes de cancelar y avisa el resultado.
   Future<void> _cancelar(BuildContext context, DetalleLoteViewModel vm) async {
-    final confirmado = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Cancelar anuncio'),
-        content: const Text('¿Seguro que quiere cancelar este anuncio? No se puede deshacer.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Sí, cancelar')),
-        ],
-      ),
+    final confirmado = await confirmarAgro(
+      context,
+      titulo: 'Cancelar anuncio',
+      mensaje: '¿Seguro que quiere cancelar este anuncio? No se puede deshacer.',
+      textoSi: 'Sí, cancelar',
+      textoNo: 'No, volver',
+      destructivo: true,
+      icono: Icons.cancel_outlined,
     );
-    if (confirmado != true) return;
+    if (!confirmado) return;
     final ok = await vm.cancelar();
     if (!context.mounted) return;
-    mostrarToastAgro(context, ok ? 'Anuncio cancelado correctamente.' : vm.errorAccion, tipo: ok ? TipoToast.exito : TipoToast.error);
+    mostrarToastAgro(
+      context,
+      ok ? 'Anuncio cancelado.' : vm.errorAccion,
+      tipo: ok ? TipoToast.exito : TipoToast.error,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<DetalleLoteViewModel>();
     final lote = vm.lote;
+    final c = context.agro;
 
     return Scaffold(
-      appBar: AppBar(title: Text(lote.codigo)),
+      appBar: AgroAppBar(
+        titulo: lote.codigo,
+        subtitulo: lote.productoNombre,
+        atras: true,
+      ),
       body: Column(
         children: [
           if (vm.desactualizado) AvisoCache(fecha: vm.fechaCache),
@@ -66,39 +79,49 @@ class _Contenido extends StatelessWidget {
             child: RefreshIndicator(
               onRefresh: () => vm.cargar(silencioso: true),
               child: ListView(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(Espacio.l),
                 children: [
                   Row(
                     children: [
-                      Expanded(
-                        child: Text(lote.productoNombre,
-                            style: Theme.of(context).textTheme.titleLarge),
-                      ),
+                      Text('Etapa actual', style: TextStyle(fontSize: 13, color: c.suave)),
+                      const Spacer(),
                       EtiquetaEtapa(etapa: lote.estado),
                     ],
                   ),
+                  const SizedBox(height: Espacio.s),
+                  EntradaAgro(child: BarraEtapas(estado: lote.estado)),
                   if (vm.error.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text(vm.error, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                    const SizedBox(height: Espacio.s),
+                    AvisoError(vm.error),
                   ],
-                  const SizedBox(height: 12),
-                  EntradaAgro(child: _Datos(lote: lote)),
-                  const SizedBox(height: 16),
-                  Text('Línea de tiempo', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 8),
-                  EntradaAgro(demora: const Duration(milliseconds: 100), child: _LineaDeTiempo(eventos: vm.eventos, sinConexion: vm.desactualizado)),
+                  const SizedBox(height: Espacio.m),
+                  EntradaAgro(
+                    demora: const Duration(milliseconds: 80),
+                    child: _Datos(lote: lote),
+                  ),
+                  const SizedBox(height: Espacio.l),
+                  Text('Línea de tiempo', style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: Espacio.s),
+                  EntradaAgro(
+                    demora: const Duration(milliseconds: 140),
+                    child: _LineaDeTiempo(eventos: vm.eventos, sinConexion: vm.desactualizado),
+                  ),
                   if (lote.puedeCancelar) ...[
-                    const SizedBox(height: 16),
-                    OutlinedButton.icon(
+                    const SizedBox(height: Espacio.xl),
+                    AgroBoton(
+                      texto: vm.cancelando ? 'Cancelando…' : 'Cancelar anuncio',
+                      icono: Icons.cancel_outlined,
+                      tipo: TipoBoton.destructivo,
                       onPressed: vm.puedeCancelar ? () => _cancelar(context, vm) : null,
-                      icon: const Icon(Icons.cancel_outlined),
-                      label: Text(vm.cancelando ? 'Cancelando…' : 'Cancelar anuncio'),
                     ),
                     if (vm.sinConexion)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 6),
-                        child: Text('Sin conexión: no se puede cancelar ahora.',
-                            style: TextStyle(fontSize: 12.5)),
+                      Padding(
+                        padding: const EdgeInsets.only(top: Espacio.s),
+                        child: Text(
+                          'Sin conexión: no se puede cancelar ahora.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 12.5, color: c.suave),
+                        ),
                       ),
                   ],
                 ],
@@ -118,12 +141,36 @@ class _Datos extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.agro;
     final factor = ((factorCalidad[lote.calidad] ?? 0) * 100).round();
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(Espacio.l),
         child: Column(
           children: [
+            // El valor del lote se destaca cuando ya fue aceptado.
+            if (lote.estaAceptado)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(bottom: Espacio.m),
+                padding: const EdgeInsets.all(Espacio.m),
+                decoration: BoxDecoration(
+                  color: c.panel,
+                  borderRadius: BorderRadius.circular(Radios.medio),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.payments_rounded, color: c.verde),
+                    const SizedBox(width: Espacio.m),
+                    Expanded(child: Text('Valor del lote', style: TextStyle(color: c.suave))),
+                    ContadorAgro(
+                      valor: lote.valor,
+                      formato: fmtDinero,
+                      estilo: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: c.verde),
+                    ),
+                  ],
+                ),
+              ),
             _Fila('Cantidad estimada', fmtKg(lote.cantidadEstimada)),
             _Fila('Llegada prevista', fmtDia(lote.fechaPrevista)),
             if (lote.fuePesado) ...[
@@ -136,7 +183,6 @@ class _Datos extends StatelessWidget {
             if (lote.estaAceptado) ...[
               _Fila('Calidad', '${lote.calidad} (paga el $factor %)'),
               _Fila('Precio por kilo', fmtDinero(lote.precioKg)),
-              _Fila('Valor del lote', fmtDinero(lote.valor)),
             ],
             if (lote.estaRechazado) _Fila('Motivo del rechazo', lote.motivoRechazo),
           ],
@@ -153,16 +199,14 @@ class _Fila extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.agro;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 150,
-            child: Text(etiqueta, style: TextStyle(color: Colors.grey.shade700)),
-          ),
-          Expanded(child: Text(valor)),
+          SizedBox(width: 140, child: Text(etiqueta, style: TextStyle(fontSize: 13, color: c.suave))),
+          Expanded(child: Text(valor, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
         ],
       ),
     );
@@ -177,16 +221,30 @@ class _LineaDeTiempo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.agro;
     if (eventos.isEmpty) {
-      return Text(sinConexion
-          ? 'La línea de tiempo no está disponible sin conexión.'
-          : 'Todavía no hay movimientos.');
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(Espacio.l),
+          child: Text(
+            sinConexion
+                ? 'La línea de tiempo no está disponible sin conexión.'
+                : 'Todavía no hay movimientos.',
+            style: TextStyle(color: c.suave),
+          ),
+        ),
+      );
     }
-    return Column(
-      children: [
-        for (var i = 0; i < eventos.length; i++)
-          _Paso(evento: eventos[i], ultimo: i == eventos.length - 1),
-      ],
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(Espacio.l, Espacio.l, Espacio.l, Espacio.s),
+        child: Column(
+          children: [
+            for (var i = 0; i < eventos.length; i++)
+              _Paso(evento: eventos[i], ultimo: i == eventos.length - 1),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -198,7 +256,8 @@ class _Paso extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = colorEtapa[evento.estadoNuevo] ?? Colors.grey;
+    final c = context.agro;
+    final color = colorDeEtapa(evento.estadoNuevo, context.oscuro);
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -208,29 +267,31 @@ class _Paso extends StatelessWidget {
             child: Column(
               children: [
                 Container(
-                  width: 12,
-                  height: 12,
-                  margin: const EdgeInsets.only(top: 4),
-                  decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                  width: 14,
+                  height: 14,
+                  margin: const EdgeInsets.only(top: 3),
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: c.tarjeta, width: 3),
+                    boxShadow: [BoxShadow(color: color.withAlpha(90), blurRadius: 4)],
+                  ),
                 ),
-                if (!ultimo) Expanded(child: Container(width: 2, color: Colors.grey.shade300)),
+                if (!ultimo) Expanded(child: Container(width: 2, color: c.panel)),
               ],
             ),
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.only(bottom: Espacio.m),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     etiquetaEtapa[evento.estadoNuevo] ?? evento.estadoNuevo,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                   ),
-                  Text(
-                    fmtFechaHora(evento.creado),
-                    style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
-                  ),
+                  Text(fmtFechaHora(evento.creado), style: TextStyle(fontSize: 12.5, color: c.suave)),
                 ],
               ),
             ),

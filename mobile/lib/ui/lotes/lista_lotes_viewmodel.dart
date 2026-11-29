@@ -12,6 +12,7 @@ class ListaLotesViewModel extends ViewModelBase {
 
   List<Lote> _todos = [];
   String? _etapa;
+  String _busqueda = '';
   bool _cargando = true;
   String _error = '';
   bool _desactualizado = false;
@@ -26,9 +27,21 @@ class ListaLotesViewModel extends ViewModelBase {
   }
 
   // Lotes mostrados: todos o solo los de la etapa elegida.
-  List<Lote> get lotes =>
-      _etapa == null ? _todos : _todos.where((l) => l.estado == _etapa).toList();
+  // Lotes mostrados: los de la etapa elegida (si hay) que coincidan con lo buscado (si hay).
+  List<Lote> get lotes {
+    final texto = _busqueda.trim().toLowerCase();
+    return _todos.where((l) {
+      if (_etapa != null && l.estado != _etapa) return false;
+      if (texto.isEmpty) return true;
+      return l.codigo.toLowerCase().contains(texto) ||
+          l.productoNombre.toLowerCase().contains(texto);
+    }).toList();
+  }
+
   String? get etapa => _etapa;
+  String get busqueda => _busqueda;
+  bool get hayLotes => _todos.isNotEmpty;
+  bool get hayFiltros => _etapa != null || _busqueda.trim().isNotEmpty;
   bool get cargando => _cargando;
   String get error => _error;
   bool get desactualizado => _desactualizado;
@@ -65,6 +78,17 @@ class ListaLotesViewModel extends ViewModelBase {
 
   void filtrar(String? etapa) {
     _etapa = etapa;
+    notificar();
+  }
+
+  void buscar(String texto) {
+    _busqueda = texto;
+    notificar();
+  }
+
+  void limpiarFiltros() {
+    _etapa = null;
+    _busqueda = '';
     notificar();
   }
 

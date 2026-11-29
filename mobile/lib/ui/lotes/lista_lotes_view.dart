@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/estados.dart';
@@ -6,8 +7,11 @@ import '../../data/models/lote.dart';
 import '../../data/repositories/lotes_repository.dart';
 import '../../data/services/conexion_service.dart';
 import '../sesion_viewmodel.dart';
-import '../widgets/aviso_cache.dart';
+import '../tema/iconos_etapa.dart';
+import '../tema/tokens.dart';
 import '../widgets/animaciones_agro.dart';
+import '../widgets/aviso_cache.dart';
+import '../widgets/estado_vacio.dart';
 import '../widgets/etiqueta_etapa.dart';
 import 'anunciar_view.dart';
 import 'detalle_lote_view.dart';
@@ -31,64 +35,76 @@ class ListaLotesView extends StatelessWidget {
   }
 }
 
-class _Contenido extends StatelessWidget {
+class _Contenido extends StatefulWidget {
   const _Contenido();
+
+  @override
+  State<_Contenido> createState() => _ContenidoState();
+}
+
+class _ContenidoState extends State<_Contenido> {
+  final _buscador = TextEditingController();
+
+  @override
+  void dispose() {
+    _buscador.dispose();
+    super.dispose();
+  }
+
+  void _limpiar(ListaLotesViewModel vm) {
+    _buscador.clear();
+    vm.limpiarFiltros();
+  }
+
+  Future<void> _anunciar(ListaLotesViewModel vm) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AnunciarView()),
+    );
+    vm.cargar(silencioso: true);
+  }
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<ListaLotesViewModel>();
+
     return Scaffold(
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           if (vm.desactualizado) AvisoCache(fecha: vm.fechaCache),
-          _ResumenLotes(total: vm.lotes.length),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Espacio.l, Espacio.m, Espacio.l, Espacio.xs),
+            child: TextField(
+              controller: _buscador,
+              onChanged: vm.buscar,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: 'Buscar por código o producto',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _buscador.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Borrar búsqueda',
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () {
+                          _buscador.clear();
+                          vm.buscar('');
+                          setState(() {});
+                        },
+                      ),
+              ),
+            ),
+          ),
           _Filtros(vm: vm),
-          Expanded(child: _Cuerpo(vm: vm)),
+          Expanded(child: _Cuerpo(vm: vm, alLimpiar: () => _limpiar(vm), alAnunciar: () => _anunciar(vm))),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: vm.puedeAnunciar
-            ? () async {
-                await Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AnunciarView()),
-                );
-                vm.cargar(silencioso: true);
-              }
-            : null,
-        icon: const Icon(Icons.add),
+        onPressed: vm.puedeAnunciar ? () => _anunciar(vm) : null,
+        icon: const Icon(Icons.add_rounded),
         label: const Text('Anunciar entrega'),
       ),
-    );
-  }
-}
-
-
-// Resumen visual que ayuda a ubicar rápidamente la lista de entregas.
-class _ResumenLotes extends StatelessWidget {
-  final int total;
-  const _ResumenLotes({required this.total});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFF0F3D22), Color(0xFF22A05A)]),
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Row(children: [
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Tus entregas', style: TextStyle(color: Colors.white70, fontSize: 13)),
-          const SizedBox(height: 5),
-          Text('$total ${total == 1 ? 'lote' : 'lotes'} en pantalla', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 22)),
-          const SizedBox(height: 4),
-          const Text('Consulta el estado de cada entrega', style: TextStyle(color: Colors.white70, fontSize: 12)),
-        ])),
-        Container(width: 54, height: 54, decoration: BoxDecoration(color: Colors.white.withOpacity(.15), borderRadius: BorderRadius.circular(18)),
-          child: const Icon(Icons.agriculture_rounded, color: Colors.white, size: 30)),
-      ]),
     );
   }
 }
@@ -100,28 +116,32 @@ class _Filtros extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.agro;
+    Widget chip(String texto, String? etapa) {
+      final elegido = vm.etapa == etapa;
+      return Padding(
+        padding: const EdgeInsets.only(right: Espacio.s),
+        child: ChoiceChip(
+          showCheckmark: false,
+          label: Text(texto),
+          labelStyle: TextStyle(
+            fontSize: 13,
+            fontWeight: elegido ? FontWeight.w800 : FontWeight.w600,
+            color: elegido ? c.verde : c.tinta,
+          ),
+          selected: elegido,
+          onSelected: (_) => vm.filtrar(etapa),
+        ),
+      );
+    }
+
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: Espacio.l, vertical: Espacio.s),
       child: Row(
         children: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: ChoiceChip(
-              label: const Text('Todos'),
-              selected: vm.etapa == null,
-              onSelected: (_) => vm.filtrar(null),
-            ),
-          ),
-          for (final e in etapas)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(
-                label: Text(etiquetaEtapa[e] ?? e),
-                selected: vm.etapa == e,
-                onSelected: (_) => vm.filtrar(e),
-              ),
-            ),
+          chip('Todos', null),
+          for (final e in etapas) chip(etiquetaEtapa[e] ?? e, e),
         ],
       ),
     );
@@ -130,42 +150,59 @@ class _Filtros extends StatelessWidget {
 
 class _Cuerpo extends StatelessWidget {
   final ListaLotesViewModel vm;
-  const _Cuerpo({required this.vm});
+  final VoidCallback alLimpiar;
+  final VoidCallback alAnunciar;
+  const _Cuerpo({required this.vm, required this.alLimpiar, required this.alAnunciar});
 
   @override
   Widget build(BuildContext context) {
-    if (vm.cargando && vm.lotes.isEmpty) {
-      return const CargaAgro();
-    }
-    if (vm.error.isNotEmpty && vm.lotes.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(vm.error, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              OutlinedButton(onPressed: vm.cargar, child: const Text('Reintentar')),
-            ],
-          ),
-        ),
+    if (vm.cargando && !vm.hayLotes) return const CargaAgro();
+
+    if (vm.error.isNotEmpty && !vm.hayLotes) {
+      return EstadoVacio(
+        icono: Icons.cloud_off_rounded,
+        titulo: 'No se pudieron cargar los lotes',
+        mensaje: vm.error,
+        textoAccion: 'Reintentar',
+        onAccion: vm.cargar,
       );
     }
-    // Al tirar de la lista hacia abajo se vuelve a cargar.
+
+    final lotes = vm.lotes;
+
+    // Tirar de la lista hacia abajo vuelve a cargar los datos.
     return RefreshIndicator(
       onRefresh: () => vm.cargar(silencioso: true),
-      child: vm.lotes.isEmpty
+      child: lotes.isEmpty
           ? ListView(
-              children: const [
-                SizedBox(height: 120),
-                Center(child: Text('No hay lotes para mostrar.')),
+              children: [
+                const SizedBox(height: Espacio.xxl),
+                if (vm.hayFiltros)
+                  EstadoVacio(
+                    icono: Icons.search_off_rounded,
+                    titulo: 'No hay lotes con ese filtro',
+                    mensaje: 'Pruebe con otra etapa o con otra búsqueda.',
+                    textoAccion: 'Quitar filtros',
+                    onAccion: alLimpiar,
+                  )
+                else
+                  EstadoVacio(
+                    icono: Icons.inventory_2_rounded,
+                    titulo: 'Aún no tiene lotes',
+                    mensaje: 'Anuncie su primera entrega y aquí podrá seguirla paso a paso.',
+                    textoAccion: vm.puedeAnunciar ? 'Anunciar entrega' : null,
+                    onAccion: vm.puedeAnunciar ? alAnunciar : null,
+                  ),
               ],
             )
           : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 90),
-              itemCount: vm.lotes.length,
-              itemBuilder: (context, i) => EntradaAgro(demora: Duration(milliseconds: i < 5 ? i * 45 : 0), child: _TarjetaLote(lote: vm.lotes[i])),
+              padding: const EdgeInsets.fromLTRB(Espacio.l, Espacio.xs, Espacio.l, 96),
+              itemCount: lotes.length,
+              itemBuilder: (context, i) => EntradaAgro(
+                key: ValueKey(lotes[i].id),
+                demora: Duration(milliseconds: 45 * math.min(i, 6)),
+                child: _TarjetaLote(lote: lotes[i]),
+              ),
             ),
     );
   }
@@ -185,17 +222,59 @@ class _TarjetaLote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.agro;
+    final color = colorDeEtapa(lote.estado, context.oscuro);
     return Card(
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-        leading: CircleAvatar(backgroundColor: Theme.of(context).colorScheme.primaryContainer, child: Icon(Icons.agriculture_outlined, color: Theme.of(context).colorScheme.primary)),
+      child: InkWell(
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => DetalleLoteView(lote: lote)),
         ),
-        title: Text('${lote.codigo} · ${lote.productoNombre}', style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(_detalle),
-        trailing: EtiquetaEtapa(etapa: lote.estado),
+        child: Padding(
+          padding: const EdgeInsets.all(Espacio.m + 2),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: color.withAlpha(34),
+                  borderRadius: BorderRadius.circular(Radios.medio),
+                ),
+                child: Icon(iconoDeEtapa(lote.estado), color: color),
+              ),
+              const SizedBox(width: Espacio.m),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(lote.productoNombre,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text(lote.codigo,
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.verde)),
+                    const SizedBox(height: 2),
+                    Text(_detalle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12.5, color: c.suave)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Espacio.s),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  EtiquetaEtapa(etapa: lote.estado),
+                  const SizedBox(height: 6),
+                  Icon(Icons.chevron_right_rounded, color: c.suave),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

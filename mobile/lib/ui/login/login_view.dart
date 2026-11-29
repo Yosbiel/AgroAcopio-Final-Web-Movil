@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../data/repositories/sesion_repository.dart';
 import '../sesion_viewmodel.dart';
-import 'login_viewmodel.dart';
+import '../tema/tokens.dart';
+import '../widgets/agro_boton.dart';
 import '../widgets/animaciones_agro.dart';
+import '../widgets/aviso_error.dart';
+import '../widgets/campo_agro.dart';
+import 'login_viewmodel.dart';
 
 // Pantalla de entrada: el productor escribe su código una sola vez.
 class LoginView extends StatelessWidget {
@@ -13,26 +17,30 @@ class LoginView extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (c) => LoginViewModel(c.read<SesionRepository>(), c.read<SesionViewModel>()),
-      child: const _FormularioLogin(),
+      child: const _Formulario(),
     );
   }
 }
 
-class _FormularioLogin extends StatefulWidget {
-  const _FormularioLogin();
+class _Formulario extends StatefulWidget {
+  const _Formulario();
 
   @override
-  State<_FormularioLogin> createState() => _FormularioLoginState();
+  State<_Formulario> createState() => _FormularioState();
 }
 
-class _FormularioLoginState extends State<_FormularioLogin> {
+class _FormularioState extends State<_Formulario> {
   final _codigo = TextEditingController();
   final _url = TextEditingController();
+
+  // La dirección del servidor se esconde cuando ya se configuró; así el productor no la ve.
+  bool _servidorAbierto = true;
 
   @override
   void initState() {
     super.initState();
     _url.text = context.read<LoginViewModel>().urlGuardada;
+    _servidorAbierto = _url.text.isEmpty;
   }
 
   @override
@@ -45,57 +53,134 @@ class _FormularioLoginState extends State<_FormularioLogin> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<LoginViewModel>();
-    final colores = Theme.of(context).colorScheme;
+    final c = context.agro;
+
+    // Si el servidor falla o falta la dirección, se muestra la configuración.
+    final mostrarServidor = _servidorAbierto || vm.errorUrl != null || vm.error.isNotEmpty;
 
     return Scaffold(
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(Espacio.xxl),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: EntradaAgro(child: Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  EntradaAgro(child: Container(height: 150, decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF0F3D22), Color(0xFF166534), Color(0xFF22A05A)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(28), boxShadow: [BoxShadow(color: const Color(0xFF15803D).withOpacity(.22), blurRadius: 22, offset: const Offset(0, 8))]), child: Stack(children: [const Center(child: Icon(Icons.eco_rounded, size: 76, color: Colors.white)), Positioned.fill(child: IgnorePointer(child: ClipRRect(borderRadius: BorderRadius.circular(28), child: BrilloAgro(child: Container(color: Colors.white.withOpacity(.025))))))]))),
-                  const SizedBox(height: 18),
-                  Text('AgroAcopio',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineMedium),
-                  const SizedBox(height: 4),
-                  const Text('Entre con su código de productor',
-                      textAlign: TextAlign.center),
-                  const SizedBox(height: 30),
-                  TextField(
-                    controller: _codigo,
-                    textCapitalization: TextCapitalization.characters,
-                    decoration: const InputDecoration(
-                      labelText: 'Código de productor',
-                      hintText: 'PR-XXXXXX',
-                      border: OutlineInputBorder(),
+                  EntradaAgro(
+                    child: Container(
+                      padding: const EdgeInsets.all(Espacio.xl),
+                      decoration: BoxDecoration(
+                        gradient: c.cabecera,
+                        borderRadius: BorderRadius.circular(Radios.hoja),
+                        boxShadow: [
+                          BoxShadow(
+                            color: c.verde.withAlpha(60),
+                            blurRadius: 24,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 64,
+                            height: 64,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: const Icon(Icons.eco_rounded, size: 34, color: Color(0xFF15803D)),
+                          ),
+                          const SizedBox(height: Espacio.m),
+                          const Text('AgroAcopio',
+                              style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white)),
+                          const SizedBox(height: 2),
+                          Text('Centro de acopio · productores',
+                              style: TextStyle(fontSize: 13.5, color: Colors.white.withAlpha(210))),
+                        ],
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _url,
-                    keyboardType: TextInputType.url,
-                    decoration: const InputDecoration(
-                      labelText: 'Dirección del servidor',
-                      hintText: 'http://192.168.1.20:8090',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  if (vm.error.isNotEmpty) ...[const SizedBox(height: 12), Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: colores.errorContainer, borderRadius: BorderRadius.circular(14)), child: Row(children: [Icon(Icons.error_outline, color: colores.error), const SizedBox(width: 8), Expanded(child: Text(vm.error, style: TextStyle(color: colores.error)))])),],
-                  const SizedBox(height: 20),
-                  FilledButton(
-                    onPressed: vm.ocupado ? null : () => vm.entrar(_codigo.text, _url.text),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Text(vm.ocupado ? 'Comprobando…' : 'Entrar'),
+                  const SizedBox(height: Espacio.xxl),
+                  EntradaAgro(
+                    demora: const Duration(milliseconds: 90),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text('Bienvenido', style: Theme.of(context).textTheme.headlineMedium),
+                        const SizedBox(height: 4),
+                        Text('Entre con su código de productor',
+                            style: TextStyle(fontSize: 14, color: c.suave)),
+                        const SizedBox(height: Espacio.xl),
+                        CampoAgro(
+                          etiqueta: 'Código de productor',
+                          controller: _codigo,
+                          hint: 'PR-XXXXXX',
+                          mayusculas: TextCapitalization.characters,
+                          maxLength: 20,
+                          error: vm.errorCodigo,
+                          onChanged: (_) => vm.limpiarErrorCodigo(),
+                        ),
+                        const SizedBox(height: Espacio.m),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(Radios.chico),
+                          onTap: () => setState(() => _servidorAbierto = !_servidorAbierto),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: Espacio.s),
+                            child: Row(
+                              children: [
+                                Icon(Icons.dns_rounded, size: 18, color: c.suave),
+                                const SizedBox(width: Espacio.s),
+                                Expanded(
+                                  child: Text('Configuración del servidor',
+                                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: c.suave)),
+                                ),
+                                Icon(
+                                  mostrarServidor ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                                  color: c.suave,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        AnimatedSize(
+                          duration: Mov.normal,
+                          curve: Mov.curva,
+                          alignment: Alignment.topCenter,
+                          child: mostrarServidor
+                              ? Padding(
+                                  padding: const EdgeInsets.only(top: Espacio.xs, bottom: Espacio.s),
+                                  child: CampoAgro(
+                                    etiqueta: 'Dirección del servidor',
+                                    controller: _url,
+                                    hint: 'http://192.168.1.20:8090',
+                                    teclado: TextInputType.url,
+                                    error: vm.errorUrl,
+                                    ayuda: 'Solo hay que escribirla la primera vez.',
+                                    onChanged: (_) => vm.limpiarErrorUrl(),
+                                  ),
+                                )
+                              : const SizedBox(width: double.infinity),
+                        ),
+                        if (vm.error.isNotEmpty) ...[
+                          const SizedBox(height: Espacio.s),
+                          AvisoError(vm.error),
+                        ],
+                        const SizedBox(height: Espacio.xl),
+                        AgroBoton(
+                          texto: 'Entrar',
+                          icono: Icons.login_rounded,
+                          brillo: true,
+                          cargando: vm.ocupado,
+                          onPressed: () => vm.entrar(_codigo.text, _url.text),
+                        ),
+                      ],
                     ),
                   ),
                 ],
-              )),
+              ),
             ),
           ),
         ),
