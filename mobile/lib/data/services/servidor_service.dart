@@ -88,6 +88,23 @@ class ServidorService {
     return r.toJson();
   }
 
+  // Igual que `escuchar`, pero además dice qué pasó ('create', 'update' o 'delete').
+  // Devuelve null si no se pudo suscribir (por ejemplo, sin conexión).
+  Future<void Function()?> escucharEventos(String coleccion,
+      void Function(String accion, Map<String, dynamic> registro) alCambiar) async {
+    try {
+      final baja = await _cliente.collection(coleccion).subscribe('*', (e) {
+        final r = e.record;
+        if (r != null) alCambiar(e.action ?? '', r.toJson());
+      });
+      return () {
+        baja();
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
   // Avisa cada vez que cambia algo en la colección (tiempo real).
   // Devuelve una función para dejar de escuchar.
   Future<void Function()> escuchar(String coleccion,

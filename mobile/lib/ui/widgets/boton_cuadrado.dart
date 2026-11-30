@@ -1,26 +1,28 @@
 import 'package:flutter/material.dart';
 import '../tema/tokens.dart';
 
-// Botón cuadrado con un icono. Sirve para la cabecera (tema, menú, volver) y para acciones pequeñas.
+// Botón cuadrado con un icono para la cabecera (tema, menú, volver).
+// Se adapta al tema: sobre la cabecera oscura es blanco translúcido y sobre la clara es verde suave.
 class BotonCuadrado extends StatelessWidget {
   final IconData icono;
   final VoidCallback? onTap;
   final String? tooltip;
-  final bool sobreCabecera;
 
   const BotonCuadrado({
     super.key,
     required this.icono,
     this.onTap,
     this.tooltip,
-    this.sobreCabecera = true,
+    // Se conserva por compatibilidad con las pantallas anteriores; ya no hace falta.
+    bool sobreCabecera = true,
   });
 
   @override
   Widget build(BuildContext context) {
     final c = context.agro;
-    final fondo = sobreCabecera ? Colors.white.withAlpha(36) : c.panel;
-    final color = sobreCabecera ? Colors.white : c.verde;
+    final oscuro = context.oscuro;
+    final fondo = oscuro ? Colors.white.withAlpha(36) : c.verde.withAlpha(26);
+    final color = oscuro ? Colors.white : c.verde;
 
     // El área táctil es de 48, aunque el cuadrado se ve de 40.
     final boton = InkResponse(

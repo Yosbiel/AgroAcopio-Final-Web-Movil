@@ -84,14 +84,20 @@ class _FormularioState extends State<_Formulario> {
                       ),
                       child: Column(
                         children: [
-                          Container(
-                            width: 64,
-                            height: 64,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(20),
+                          TweenAnimationBuilder<double>(
+                            tween: Tween<double>(begin: 0, end: 1),
+                            duration: context.sinAnimaciones ? Duration.zero : const Duration(milliseconds: 1000),
+                            curve: Curves.elasticOut,
+                            builder: (context, escala, hijo) => Transform.scale(scale: escala, child: hijo),
+                            child: Container(
+                              width: 64,
+                              height: 64,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: const Icon(Icons.eco_rounded, size: 34, color: Color(0xFF15803D)),
                             ),
-                            child: const Icon(Icons.eco_rounded, size: 34, color: Color(0xFF15803D)),
                           ),
                           const SizedBox(height: Espacio.m),
                           const Text('AgroAcopio',

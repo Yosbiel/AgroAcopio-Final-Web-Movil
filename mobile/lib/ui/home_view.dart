@@ -5,6 +5,7 @@ import 'acerca_de.dart';
 import 'app.dart';
 import 'cuenta/cuenta_view.dart';
 import 'lotes/lista_lotes_view.dart';
+import 'novedades_service.dart';
 import 'precios/precios_view.dart';
 import 'sesion_viewmodel.dart';
 import 'tema/tokens.dart';
@@ -24,10 +25,13 @@ class HomeView extends StatefulWidget {
 
 class _HomeViewState extends State<HomeView> with SingleTickerProviderStateMixin {
   int _pestana = 0;
+  int _direccion = 1; // 1 = se pasó a una pestaña de la derecha, -1 = de la izquierda
 
-  // Se usa un desvanecido al cambiar de pestaña; las pantallas se conservan (no se vuelven a cargar).
-  late final AnimationController _fundido =
-      AnimationController(vsync: this, duration: Mov.normal, value: 1);
+  // Al cambiar de pestaña el contenido entra deslizándose desde el lado correspondiente.
+  // Las pantallas se conservan (no se vuelven a cargar).
+  late final AnimationController _transicion =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 380), value: 1);
+  late final Animation<double> _curva = CurvedAnimation(parent: _transicion, curve: Curves.easeOutCubic);
 
   static const _titulos = ['Mis lotes', 'Mi cuenta', 'Precios'];
   static const _destinos = [
@@ -50,14 +54,16 @@ class _HomeViewState extends State<HomeView> with SingleTickerProviderStateMixin
 
   @override
   void dispose() {
-    _fundido.dispose();
+    _transicion.dispose();
     super.dispose();
   }
 
   void _cambiarPestana(int i) {
     if (i == _pestana) return;
+    _direccion = i > _pestana ? 1 : -1;
     setState(() => _pestana = i);
-    if (!context.sinAnimaciones) _fundido.forward(from: 0.3);
+    context.read<NovedadesService>().verPestana(i);
+    if (!context.sinAnimaciones) _transicion.forward(from: 0);
   }
 
   // Menú del botón "···": Acerca de y Cerrar sesión.
@@ -118,6 +124,7 @@ class _HomeViewState extends State<HomeView> with SingleTickerProviderStateMixin
     if (sesion == null) return const SizedBox.shrink();
     final enLinea = context.watch<ConexionService>().enLinea;
     final tema = context.watch<TemaApp>();
+    final novedades = context.watch<NovedadesService>();
 
     return Scaffold(
       appBar: AgroAppBar(
@@ -138,17 +145,29 @@ class _HomeViewState extends State<HomeView> with SingleTickerProviderStateMixin
           ),
         ],
       ),
-      body: FadeTransition(
-        opacity: _fundido,
-        child: IndexedStack(
-          index: _pestana,
-          children: const [ListaLotesView(), CuentaView(), PreciosView()],
+      body: ClipRect(
+        child: AnimatedBuilder(
+          animation: _curva,
+          builder: (context, hijo) => Opacity(
+            opacity: _curva.value.clamp(0.0, 1.0).toDouble(),
+            child: Transform.translate(
+              offset: Offset(_direccion * 48 * (1 - _curva.value), 0),
+              child: hijo,
+            ),
+          ),
+          child: IndexedStack(
+            index: _pestana,
+            children: const [ListaLotesView(), CuentaView(), PreciosView()],
+          ),
         ),
       ),
       bottomNavigationBar: AgroNavegacion(
         indice: _pestana,
         destinos: _destinos,
         alElegir: _cambiarPestana,
+        insignias: [
+          for (var i = 0; i < _destinos.length; i++) novedades.tienePendiente(i),
+        ],
       ),
     );
   }

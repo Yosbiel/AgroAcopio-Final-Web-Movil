@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../tema/tokens.dart';
+import 'presionable.dart';
 
 // Tipos de botón. Cada uno tiene un significado:
 //   principal   = la acción más importante de la pantalla (ámbar)
@@ -82,6 +83,8 @@ class AgroBoton extends StatelessWidget {
         ],
       ),
     );
+
+    if (activo) boton = Presionable(child: boton);
 
     if (brillo && activo && !context.sinAnimaciones) {
       boton = ClipRRect(

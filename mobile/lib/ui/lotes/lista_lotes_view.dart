@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:provider/provider.dart';
 import '../../core/estados.dart';
 import '../../core/formato.dart';
@@ -8,11 +9,13 @@ import '../../data/repositories/lotes_repository.dart';
 import '../../data/services/conexion_service.dart';
 import '../sesion_viewmodel.dart';
 import '../tema/iconos_etapa.dart';
+import '../tema/rutas.dart';
 import '../tema/tokens.dart';
 import '../widgets/animaciones_agro.dart';
 import '../widgets/aviso_cache.dart';
 import '../widgets/estado_vacio.dart';
 import '../widgets/etiqueta_etapa.dart';
+import '../widgets/presionable.dart';
 import 'anunciar_view.dart';
 import 'detalle_lote_view.dart';
 import 'lista_lotes_viewmodel.dart';
@@ -45,6 +48,9 @@ class _Contenido extends StatefulWidget {
 class _ContenidoState extends State<_Contenido> {
   final _buscador = TextEditingController();
 
+  // El botón flotante se encoge a solo icono cuando se baja por la lista y vuelve a crecer al subir.
+  bool _extendido = true;
+
   @override
   void dispose() {
     _buscador.dispose();
@@ -57,10 +63,7 @@ class _ContenidoState extends State<_Contenido> {
   }
 
   Future<void> _anunciar(ListaLotesViewModel vm) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const AnunciarView()),
-    );
+    await Navigator.push(context, rutaAgro(const AnunciarView()));
     vm.cargar(silencioso: true);
   }
 
@@ -97,13 +100,32 @@ class _ContenidoState extends State<_Contenido> {
             ),
           ),
           _Filtros(vm: vm),
-          Expanded(child: _Cuerpo(vm: vm, alLimpiar: () => _limpiar(vm), alAnunciar: () => _anunciar(vm))),
+          Expanded(
+            child: NotificationListener<UserScrollNotification>(
+              onNotification: (n) {
+                if (n.direction == ScrollDirection.reverse && _extendido) {
+                  setState(() => _extendido = false);
+                } else if (n.direction == ScrollDirection.forward && !_extendido) {
+                  setState(() => _extendido = true);
+                }
+                return false;
+              },
+              child: _Cuerpo(vm: vm, alLimpiar: () => _limpiar(vm), alAnunciar: () => _anunciar(vm)),
+            ),
+          ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: vm.puedeAnunciar ? () => _anunciar(vm) : null,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Anunciar entrega'),
+      floatingActionButton: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0, end: 1),
+        duration: context.sinAnimaciones ? Duration.zero : const Duration(milliseconds: 900),
+        curve: Curves.elasticOut,
+        builder: (context, escala, hijo) => Transform.scale(scale: escala, child: hijo),
+        child: FloatingActionButton.extended(
+          isExtended: _extendido,
+          onPressed: vm.puedeAnunciar ? () => _anunciar(vm) : null,
+          icon: const Icon(Icons.add_rounded),
+          label: const Text('Anunciar entrega'),
+        ),
       ),
     );
   }
@@ -208,12 +230,36 @@ class _Cuerpo extends StatelessWidget {
   }
 }
 
-class _TarjetaLote extends StatelessWidget {
+class _TarjetaLote extends StatefulWidget {
   final Lote lote;
   const _TarjetaLote({required this.lote});
 
+  @override
+  State<_TarjetaLote> createState() => _TarjetaLoteState();
+}
+
+class _TarjetaLoteState extends State<_TarjetaLote> with SingleTickerProviderStateMixin {
+  // Empieza terminado (value: 1); solo "parpadea" cuando la etapa cambia con la pantalla abierta.
+  late final AnimationController _parpadeo =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1600), value: 1);
+
+  @override
+  void didUpdateWidget(covariant _TarjetaLote viejo) {
+    super.didUpdateWidget(viejo);
+    if (viejo.lote.estado != widget.lote.estado && !context.sinAnimaciones) {
+      _parpadeo.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _parpadeo.dispose();
+    super.dispose();
+  }
+
   // Si ya fue pesado se muestra el neto; si no, la cantidad estimada.
   String get _detalle {
+    final lote = widget.lote;
     if (lote.fuePesado) {
       return 'Neto ${fmtKg(lote.pesoNeto)} · recibido ${fmtDia(lote.fechaRecepcion)}';
     }
@@ -222,57 +268,67 @@ class _TarjetaLote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lote = widget.lote;
     final c = context.agro;
     final color = colorDeEtapa(lote.estado, context.oscuro);
-    return Card(
-      child: InkWell(
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => DetalleLoteView(lote: lote)),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(Espacio.m + 2),
-          child: Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: color.withAlpha(34),
-                  borderRadius: BorderRadius.circular(Radios.medio),
+    return Presionable(
+      escala: 0.98,
+      child: AnimatedBuilder(
+        animation: _parpadeo,
+        builder: (context, hijo) {
+          // Un resplandor ámbar que se desvanece sobre la tarjeta.
+          final fuerza = 1 - Curves.easeOut.transform(_parpadeo.value);
+          return Card(
+            color: Color.alphaBlend(c.ambar.withAlpha((110 * fuerza).round()), c.tarjeta),
+            child: hijo,
+          );
+        },
+        child: InkWell(
+          onTap: () => Navigator.push(context, rutaAgro(DetalleLoteView(lote: lote))),
+          child: Padding(
+            padding: const EdgeInsets.all(Espacio.m + 2),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: color.withAlpha(34),
+                    borderRadius: BorderRadius.circular(Radios.medio),
+                  ),
+                  child: Icon(iconoDeEtapa(lote.estado), color: color),
                 ),
-                child: Icon(iconoDeEtapa(lote.estado), color: color),
-              ),
-              const SizedBox(width: Espacio.m),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(width: Espacio.m),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(lote.productoNombre,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 2),
+                      Text(lote.codigo,
+                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.verde)),
+                      const SizedBox(height: 2),
+                      Text(_detalle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12.5, color: c.suave)),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: Espacio.s),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(lote.productoNombre,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 2),
-                    Text(lote.codigo,
-                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.verde)),
-                    const SizedBox(height: 2),
-                    Text(_detalle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12.5, color: c.suave)),
+                    EtiquetaEtapa(etapa: lote.estado),
+                    const SizedBox(height: 6),
+                    Icon(Icons.chevron_right_rounded, color: c.suave),
                   ],
                 ),
-              ),
-              const SizedBox(width: Espacio.s),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  EtiquetaEtapa(etapa: lote.estado),
-                  const SizedBox(height: 6),
-                  Icon(Icons.chevron_right_rounded, color: c.suave),
-                ],
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

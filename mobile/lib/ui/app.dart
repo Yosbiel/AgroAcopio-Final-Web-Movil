@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'home_view.dart';
 import 'login/login_view.dart';
 import 'sesion_viewmodel.dart';
+import 'tema/rutas.dart';
 import 'tema/tema.dart';
 
 // Controla y guarda el tema visual de la aplicación.
@@ -40,7 +42,18 @@ class _Aplicacion extends StatelessWidget {
     final tema = context.watch<TemaApp>();
     return MaterialApp(
       title: 'AgroAcopio',
+      navigatorKey: navegadorKey,
       debugShowCheckedModeBanner: false,
+      // Los iconos de la barra de estado del teléfono (hora, batería) siguen al tema.
+      builder: (context, child) {
+        final oscuro = Theme.of(context).brightness == Brightness.dark;
+        final estilo = (oscuro ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+            .copyWith(statusBarColor: Colors.transparent);
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: estilo,
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       theme: construirTema(Brightness.light),
       darkTheme: construirTema(Brightness.dark),
       themeMode: tema.oscuro ? ThemeMode.dark : ThemeMode.light,

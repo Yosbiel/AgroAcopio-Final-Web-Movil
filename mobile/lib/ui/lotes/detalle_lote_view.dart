@@ -16,6 +16,7 @@ import '../widgets/aviso_cache.dart';
 import '../widgets/aviso_error.dart';
 import '../widgets/etiqueta_etapa.dart';
 import '../widgets/toast_agro.dart';
+import '../novedades_service.dart';
 import 'detalle_lote_viewmodel.dart';
 
 // Detalle de un lote: etapas, datos, línea de tiempo y botón para cancelar.
@@ -29,6 +30,7 @@ class DetalleLoteView extends StatelessWidget {
       create: (c) => DetalleLoteViewModel(
         c.read<LotesRepository>(),
         c.read<ConexionService>(),
+        c.read<NovedadesService>(),
         lote,
       ),
       child: const _Contenido(),
@@ -240,8 +242,13 @@ class _LineaDeTiempo extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(Espacio.l, Espacio.l, Espacio.l, Espacio.s),
         child: Column(
           children: [
+            // Cada paso aparece uno tras otro.
             for (var i = 0; i < eventos.length; i++)
-              _Paso(evento: eventos[i], ultimo: i == eventos.length - 1),
+              EntradaAgro(
+                key: ValueKey(eventos[i].id),
+                demora: Duration(milliseconds: 110 * i),
+                child: _Paso(evento: eventos[i], ultimo: i == eventos.length - 1),
+              ),
           ],
         ),
       ),

@@ -122,12 +122,20 @@ class _Paso extends StatelessWidget {
 
     return Column(
       children: [
-        Container(
-          width: 30,
-          height: 30,
+        Stack(
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: fondo, shape: BoxShape.circle),
-          child: contenido,
+          clipBehavior: Clip.none,
+          children: [
+            // Anillo que se expande en el paso actual (solo si el lote sigue en proceso).
+            if (esActual && fondo == c.ambar && !context.sinAnimaciones) _Onda(color: fondo),
+            Container(
+              width: 30,
+              height: 30,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: fondo, shape: BoxShape.circle),
+              child: contenido,
+            ),
+          ],
         ),
         const SizedBox(height: 6),
         Text(
@@ -142,6 +150,47 @@ class _Paso extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+// Anillo que crece y se desvanece una y otra vez detrás del paso actual.
+class _Onda extends StatefulWidget {
+  final Color color;
+  const _Onda({required this.color});
+
+  @override
+  State<_Onda> createState() => _OndaState();
+}
+
+class _OndaState extends State<_Onda> with SingleTickerProviderStateMixin {
+  late final AnimationController _control =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1700))..repeat();
+
+  @override
+  void dispose() {
+    _control.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _control,
+      builder: (context, _) {
+        final t = _control.value;
+        return Opacity(
+          opacity: (1 - t) * 0.55,
+          child: Transform.scale(
+            scale: 1 + t * 0.9,
+            child: Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle),
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -3,12 +3,14 @@ import '../../data/models/evento.dart';
 import '../../data/models/lote.dart';
 import '../../data/repositories/lotes_repository.dart';
 import '../../data/services/conexion_service.dart';
+import '../novedades_service.dart';
 import '../viewmodel_base.dart';
 
 // Lógica del detalle de un lote: datos, línea de tiempo y cancelación.
 class DetalleLoteViewModel extends ViewModelBase {
   final LotesRepository _repo;
   final ConexionService _conexion;
+  final NovedadesService _novedades;
 
   Lote _lote;
   List<Evento> _eventos = [];
@@ -22,7 +24,7 @@ class DetalleLoteViewModel extends ViewModelBase {
   void Function()? _dejarDeEscuchar;
 
   // Empieza con el lote que ya venía de la lista y luego lo actualiza.
-  DetalleLoteViewModel(this._repo, this._conexion, Lote loteInicial)
+  DetalleLoteViewModel(this._repo, this._conexion, this._novedades, Lote loteInicial)
       : _lote = loteInicial {
     _estabaEnLinea = _conexion.enLinea;
     _conexion.addListener(_alCambiarConexion);
@@ -98,6 +100,8 @@ class DetalleLoteViewModel extends ViewModelBase {
     _errorAccion = '';
     notificar();
     var ok = false;
+    // El propio productor canceló: no hace falta avisarle del mismo cambio cuando regrese del servidor.
+    _novedades.ignorarLote(_lote.id);
     try {
       await _repo.cancelar(_lote.id);
       ok = true;

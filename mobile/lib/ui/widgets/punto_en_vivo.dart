@@ -44,11 +44,15 @@ class _PuntoEnVivoState extends State<PuntoEnVivo> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
-    final color = widget.enLinea ? const Color(0xFF4ADE80) : const Color(0xFFF87171);
+    final c = context.agro;
+    final oscuro = context.oscuro;
+    final color = widget.enLinea
+        ? (oscuro ? const Color(0xFF4ADE80) : const Color(0xFF16A34A))
+        : (oscuro ? const Color(0xFFF87171) : const Color(0xFFDC2626));
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withAlpha(36),
+        color: oscuro ? Colors.white.withAlpha(36) : c.verde.withAlpha(26),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -77,7 +81,7 @@ class _PuntoEnVivoState extends State<PuntoEnVivo> with SingleTickerProviderStat
           const SizedBox(width: 6),
           Text(
             widget.enLinea ? 'En vivo' : 'Sin conexión',
-            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+            style: TextStyle(color: oscuro ? Colors.white : c.tinta, fontSize: 12, fontWeight: FontWeight.w600),
           ),
         ],
       ),

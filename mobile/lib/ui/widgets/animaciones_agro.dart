@@ -15,8 +15,10 @@ class EntradaAgro extends StatefulWidget {
 
 class _EntradaAgroState extends State<EntradaAgro> with SingleTickerProviderStateMixin {
   late final AnimationController _control =
-      AnimationController(vsync: this, duration: Mov.lento);
-  late final Animation<double> _curva = CurvedAnimation(parent: _control, curve: Mov.curva);
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 600));
+  // El desvanecido no puede pasarse de 1, pero el movimiento sí puede "rebotar" un poco.
+  late final Animation<double> _suave = CurvedAnimation(parent: _control, curve: Curves.easeOut);
+  late final Animation<double> _rebote = CurvedAnimation(parent: _control, curve: Curves.easeOutBack);
 
   @override
   void initState() {
@@ -40,10 +42,13 @@ class _EntradaAgroState extends State<EntradaAgro> with SingleTickerProviderStat
   Widget build(BuildContext context) {
     if (context.sinAnimaciones) return widget.child;
     return FadeTransition(
-      opacity: _curva,
+      opacity: _suave,
       child: SlideTransition(
-        position: Tween<Offset>(begin: const Offset(0, 0.06), end: Offset.zero).animate(_curva),
-        child: widget.child,
+        position: Tween<Offset>(begin: const Offset(0, 0.16), end: Offset.zero).animate(_rebote),
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.94, end: 1.0).animate(_rebote),
+          child: widget.child,
+        ),
       ),
     );
   }
