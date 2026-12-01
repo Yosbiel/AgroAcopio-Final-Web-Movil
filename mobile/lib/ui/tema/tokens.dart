@@ -165,6 +165,7 @@ const Map<String, Color> _etapaOscuro = {
   'cancelado': Color(0xFFCBD5E1),
 };
 
+// Color de una etapa según el tema: en oscuro usa tonos más claros para que se lean.
 Color colorDeEtapa(String etapa, bool oscuro) {
   final mapa = oscuro ? _etapaOscuro : colorEtapa;
   return mapa[etapa] ?? Colors.grey;

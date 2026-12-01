@@ -12,6 +12,7 @@ class Presionable extends StatefulWidget {
   State<Presionable> createState() => _PresionableState();
 }
 
+// Guarda si el dedo está apoyado para hundir el contenido.
 class _PresionableState extends State<Presionable> {
   bool _abajo = false;
 

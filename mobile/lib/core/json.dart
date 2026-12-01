@@ -1,3 +1,4 @@
+// Lectura segura de los JSON del servidor: no falla si un valor llega nulo o con otro tipo.
 // Funciones pequeñas para leer los JSON del servidor sin que fallen con valores nulos.
 
 // Devuelve el valor como texto ('' si es null).

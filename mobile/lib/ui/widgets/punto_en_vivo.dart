@@ -10,6 +10,7 @@ class PuntoEnVivo extends StatefulWidget {
   State<PuntoEnVivo> createState() => _PuntoEnVivoState();
 }
 
+// Controla el latido del punto: late solo cuando hay conexión.
 class _PuntoEnVivoState extends State<PuntoEnVivo> with SingleTickerProviderStateMixin {
   late final AnimationController _control =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));

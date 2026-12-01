@@ -58,6 +58,7 @@ class AgroNavegacion extends StatelessWidget {
   }
 }
 
+// Un botón de la barra inferior, con su icono, su texto y su punto de novedad.
 class _Elemento extends StatelessWidget {
   final DestinoNav destino;
   final bool activo;

@@ -38,6 +38,7 @@ class DetalleLoteView extends StatelessWidget {
   }
 }
 
+// Contenido del detalle: etapa, datos, línea de tiempo y botón de cancelar.
 class _Contenido extends StatelessWidget {
   const _Contenido();
 
@@ -194,6 +195,7 @@ class _Datos extends StatelessWidget {
   }
 }
 
+// Una fila de dos columnas con un dato del lote.
 class _Fila extends StatelessWidget {
   final String etiqueta;
   final String valor;
@@ -256,6 +258,7 @@ class _LineaDeTiempo extends StatelessWidget {
   }
 }
 
+// Un paso de la línea de tiempo: punto de color, nombre de la etapa y fecha.
 class _Paso extends StatelessWidget {
   final Evento evento;
   final bool ultimo;

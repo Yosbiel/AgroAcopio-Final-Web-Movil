@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'tema/tokens.dart';
 import 'widgets/agro_boton.dart';
 
+// Hoja "Acerca de": datos del proyecto, del autor y del servidor.
 const versionApp = '1.0.0';
 
 // Hoja inferior "Acerca de": datos del proyecto y de quien lo desarrolló (igual que en el panel web).
@@ -17,6 +18,7 @@ Future<void> mostrarAcercaDe(
   );
 }
 
+// Contenido de la hoja "Acerca de": descripción del proyecto y datos del servidor.
 class _ContenidoAcercaDe extends StatelessWidget {
   final bool enLinea;
   final String url;
@@ -94,6 +96,7 @@ class _ContenidoAcercaDe extends StatelessWidget {
   }
 }
 
+// Una fila de dos columnas (etiqueta y valor) de la ficha.
 class _Fila extends StatelessWidget {
   final String etiqueta;
   final String valor;

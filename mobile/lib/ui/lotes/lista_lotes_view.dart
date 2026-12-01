@@ -38,6 +38,7 @@ class ListaLotesView extends StatelessWidget {
   }
 }
 
+// Contenido de "Mis lotes": buscador, filtros, lista y botón de anunciar.
 class _Contenido extends StatefulWidget {
   const _Contenido();
 
@@ -45,6 +46,7 @@ class _Contenido extends StatefulWidget {
   State<_Contenido> createState() => _ContenidoState();
 }
 
+// Controla el buscador y el botón flotante que se encoge al bajar por la lista.
 class _ContenidoState extends State<_Contenido> {
   final _buscador = TextEditingController();
 
@@ -170,6 +172,7 @@ class _Filtros extends StatelessWidget {
   }
 }
 
+// Muestra la lista de lotes, o el estado de carga, error o vacío que corresponda.
 class _Cuerpo extends StatelessWidget {
   final ListaLotesViewModel vm;
   final VoidCallback alLimpiar;
@@ -230,6 +233,7 @@ class _Cuerpo extends StatelessWidget {
   }
 }
 
+// Tarjeta de un lote. Parpadea cuando su etapa cambia mientras la pantalla está abierta.
 class _TarjetaLote extends StatefulWidget {
   final Lote lote;
   const _TarjetaLote({required this.lote});
@@ -238,6 +242,7 @@ class _TarjetaLote extends StatefulWidget {
   State<_TarjetaLote> createState() => _TarjetaLoteState();
 }
 
+// Controla el parpadeo de la tarjeta cuando cambia la etapa del lote.
 class _TarjetaLoteState extends State<_TarjetaLote> with SingleTickerProviderStateMixin {
   // Empieza terminado (value: 1); solo "parpadea" cuando la etapa cambia con la pantalla abierta.
   late final AnimationController _parpadeo =

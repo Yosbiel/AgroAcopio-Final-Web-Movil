@@ -25,6 +25,7 @@ class TemaApp extends ChangeNotifier {
   }
 }
 
+// Widget raíz: configura el tema claro y oscuro y el navegador de la app.
 class AgroAcopioApp extends StatelessWidget {
   const AgroAcopioApp({super.key});
   @override
@@ -34,6 +35,7 @@ class AgroAcopioApp extends StatelessWidget {
   );
 }
 
+// Aplica el tema elegido y la barra de estado que corresponde a cada modo.
 class _Aplicacion extends StatelessWidget {
   const _Aplicacion();
 
@@ -62,6 +64,7 @@ class _Aplicacion extends StatelessWidget {
   }
 }
 
+// Decide qué mostrar: un cargador mientras se lee la sesión, el login o la pantalla principal.
 class _Raiz extends StatelessWidget {
   const _Raiz();
   @override
@@ -78,6 +81,7 @@ class _BienvenidaAgro extends StatefulWidget {
   const _BienvenidaAgro();
   @override State<_BienvenidaAgro> createState() => _BienvenidaAgroState();
 }
+// Estado de la bienvenida animada que se ve al abrir la app.
 class _BienvenidaAgroState extends State<_BienvenidaAgro> with SingleTickerProviderStateMixin {
   late final AnimationController _control = AnimationController(vsync: this, duration: const Duration(milliseconds: 950))..forward();
   late final Animation<double> _opacidad = CurvedAnimation(parent: _control, curve: Curves.easeOut);

@@ -107,6 +107,7 @@ class AgroSelector<T> extends StatelessWidget {
   }
 }
 
+// Hoja inferior con la lista de opciones; el elegido se marca con una palomita.
 class _HojaOpciones<T> extends StatelessWidget {
   final String titulo;
   final List<OpcionAgro<T>> opciones;

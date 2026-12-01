@@ -9,6 +9,7 @@ import 'presionable.dart';
 //   suave       = acción de apoyo, como "Cerrar" o "No" (gris verdoso)
 enum TipoBoton { principal, secundario, destructivo, suave }
 
+// Botón de la app con su tipo (principal, secundario, destructivo o suave) y estado de carga.
 class AgroBoton extends StatelessWidget {
   final String texto;
   final VoidCallback? onPressed;
@@ -110,6 +111,7 @@ class _Destello extends StatefulWidget {
   State<_Destello> createState() => _DestelloState();
 }
 
+// Mueve la franja de luz del destello durante el primer tramo de cada ciclo.
 class _DestelloState extends State<_Destello> with SingleTickerProviderStateMixin {
   late final AnimationController _control =
       AnimationController(vsync: this, duration: const Duration(seconds: 7))..repeat();

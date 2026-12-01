@@ -23,6 +23,7 @@ class HomeView extends StatefulWidget {
   State<HomeView> createState() => _HomeViewState();
 }
 
+// Estado de la pantalla principal: pestaña activa, transición y menú de la cabecera.
 class _HomeViewState extends State<HomeView> with SingleTickerProviderStateMixin {
   int _pestana = 0;
   int _direccion = 1; // 1 = se pasó a una pestaña de la derecha, -1 = de la izquierda

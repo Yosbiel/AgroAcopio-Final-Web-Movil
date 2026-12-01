@@ -36,6 +36,7 @@ class CampoAgro extends StatefulWidget {
   State<CampoAgro> createState() => _CampoAgroState();
 }
 
+// Controla el temblor del campo cuando aparece un error.
 class _CampoAgroState extends State<CampoAgro> with SingleTickerProviderStateMixin {
   late final AnimationController _temblor =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 380));

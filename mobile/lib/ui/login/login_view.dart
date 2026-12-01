@@ -22,6 +22,7 @@ class LoginView extends StatelessWidget {
   }
 }
 
+// Pantalla de entrada: crea el ViewModel y muestra el formulario.
 class _Formulario extends StatefulWidget {
   const _Formulario();
 
@@ -29,6 +30,7 @@ class _Formulario extends StatefulWidget {
   State<_Formulario> createState() => _FormularioState();
 }
 
+// Pantalla de entrada: crea el ViewModel y muestra el formulario.
 class _FormularioState extends State<_Formulario> {
   final _codigo = TextEditingController();
   final _url = TextEditingController();

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:pocketbase/pocketbase.dart';
 
+// Convierte los errores (red, servidor o validaciones) en mensajes en español.
 // Error de validación propio: trae un mensaje listo para mostrar.
 class ErrorValidacion implements Exception {
   final String mensaje;
@@ -18,6 +19,7 @@ bool esErrorDeRed(Object e) {
   return false;
 }
 
+// Par de patrón y texto: si el patrón aparece en un mensaje, se cambia por el texto en español.
 class _Regla {
   final RegExp patron;
   final String texto;

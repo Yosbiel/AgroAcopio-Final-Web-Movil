@@ -1,3 +1,4 @@
+// Constantes de tiempo y límites que usan los servicios y las pantallas.
 // Valores generales de la app.
 class Config {
   // Cada cuánto se comprueba si el servidor responde.

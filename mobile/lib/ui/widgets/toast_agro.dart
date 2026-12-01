@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../tema/rutas.dart';
 import '../tema/tokens.dart';
 
+// Tipos de aviso: éxito, error, aviso e información. Cada uno tiene su color e icono.
 enum TipoToast { exito, error, aviso, info }
 
 // Aviso breve que cae desde arriba con un pequeño rebote, lleva una barra de tiempo,
@@ -27,6 +28,7 @@ void mostrarToastGlobal(
   _Gestor.mostrar(navegadorKey.currentState?.overlay, mensaje, tipo, icono, duracion);
 }
 
+// Datos de un aviso que se está mostrando: su id, texto, tipo, icono y duración.
 class _DatosToast {
   final int id;
   final String mensaje;
@@ -64,6 +66,7 @@ class _Gestor {
   }
 }
 
+// Columna de avisos que se dibuja arriba de la pantalla.
 class _ContenedorToasts extends StatelessWidget {
   const _ContenedorToasts();
 
@@ -95,6 +98,7 @@ class _ContenedorToasts extends StatelessWidget {
   }
 }
 
+// Un aviso concreto: entra con rebote, lleva barra de tiempo y se va solo.
 class _Toast extends StatefulWidget {
   final _DatosToast datos;
   const _Toast({required this.datos});
@@ -103,6 +107,7 @@ class _Toast extends StatefulWidget {
   State<_Toast> createState() => _ToastState();
 }
 
+// Controla la entrada, la barra de tiempo y el cierre del aviso.
 class _ToastState extends State<_Toast> with TickerProviderStateMixin {
   late final AnimationController _entrada =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 520));

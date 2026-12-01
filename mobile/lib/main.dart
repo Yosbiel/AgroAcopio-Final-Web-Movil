@@ -13,6 +13,7 @@ import 'ui/novedades_service.dart';
 import 'ui/sesion_viewmodel.dart';
 import 'ui/widgets/toast_agro.dart';
 
+// Punto de entrada: crea los servicios, los comparte con toda la app y arranca la interfaz.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 

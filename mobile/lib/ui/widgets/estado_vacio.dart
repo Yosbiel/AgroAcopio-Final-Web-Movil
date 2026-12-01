@@ -23,6 +23,7 @@ class EstadoVacio extends StatefulWidget {
   State<EstadoVacio> createState() => _EstadoVacioState();
 }
 
+// Controla la animación de flotación del icono.
 class _EstadoVacioState extends State<EstadoVacio> with SingleTickerProviderStateMixin {
   late final AnimationController _flota =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 3200));

@@ -78,6 +78,7 @@ class BarraEtapas extends StatelessWidget {
   }
 }
 
+// Un paso de la barra de etapas: su círculo, su icono y su nombre.
 class _Paso extends StatelessWidget {
   final String etapa;
   final int indice;
@@ -163,6 +164,7 @@ class _Onda extends StatefulWidget {
   State<_Onda> createState() => _OndaState();
 }
 
+// Anima el anillo que late detrás del paso actual.
 class _OndaState extends State<_Onda> with SingleTickerProviderStateMixin {
   late final AnimationController _control =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 1700))..repeat();

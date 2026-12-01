@@ -93,6 +93,7 @@ Future<T?> _mostrar<T>(BuildContext context, Widget caja) {
   );
 }
 
+// Caja visual de las ventanas de confirmación y de aviso.
 class _CajaDialogo extends StatelessWidget {
   final String titulo;
   final String mensaje;

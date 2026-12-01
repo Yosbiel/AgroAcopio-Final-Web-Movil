@@ -1,3 +1,4 @@
+// Funciones para mostrar fechas, kilos y dinero, y para leer números escritos por el usuario.
 String _dos(int n) => n.toString().padLeft(2, '0');
 
 // Fecha de hoy como AAAA-MM-DD.

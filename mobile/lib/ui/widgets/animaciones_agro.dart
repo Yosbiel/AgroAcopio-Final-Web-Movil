@@ -13,6 +13,7 @@ class EntradaAgro extends StatefulWidget {
   State<EntradaAgro> createState() => _EntradaAgroState();
 }
 
+// Controla la animación de entrada: desvanecido, deslizamiento y escala.
 class _EntradaAgroState extends State<EntradaAgro> with SingleTickerProviderStateMixin {
   late final AnimationController _control =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 600));
@@ -63,6 +64,7 @@ class BrilloAgro extends StatefulWidget {
   State<BrilloAgro> createState() => _BrilloAgroState();
 }
 
+// Mueve el brillo que recorre el esqueleto de carga.
 class _BrilloAgroState extends State<BrilloAgro> with SingleTickerProviderStateMixin {
   late final AnimationController _control =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat();

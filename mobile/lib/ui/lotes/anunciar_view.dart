@@ -37,6 +37,7 @@ class AnunciarView extends StatelessWidget {
   }
 }
 
+// Pantalla de anunciar entrega: crea el ViewModel y muestra el formulario.
 class _Formulario extends StatefulWidget {
   const _Formulario();
 
@@ -44,6 +45,7 @@ class _Formulario extends StatefulWidget {
   State<_Formulario> createState() => _FormularioState();
 }
 
+// Pantalla de anunciar entrega: crea el ViewModel y muestra el formulario.
 class _FormularioState extends State<_Formulario> {
   final _cantidad = TextEditingController();
   final _selector = ImagePicker();

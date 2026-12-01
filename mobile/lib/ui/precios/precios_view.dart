@@ -28,6 +28,7 @@ class PreciosView extends StatelessWidget {
   }
 }
 
+// Contenido de "Precios": calidades, consejo y precio de cada producto.
 class _Contenido extends StatelessWidget {
   const _Contenido();
 
@@ -162,6 +163,7 @@ class _Barra extends StatelessWidget {
   }
 }
 
+// Recuadro que indica el producto mejor pagado en calidad A.
 class _Consejo extends StatelessWidget {
   final Producto producto;
   const _Consejo({required this.producto});

@@ -31,6 +31,7 @@ class CuentaView extends StatelessWidget {
   }
 }
 
+// Contenido de "Mi cuenta": saldo, totales y lista de pagos, con estados de carga y error.
 class _Contenido extends StatelessWidget {
   const _Contenido();
 
@@ -160,6 +161,7 @@ class _TarjetaSaldo extends StatelessWidget {
   }
 }
 
+// Tarjeta pequeña con un total (acreditado o pagado) y su contador animado.
 class _Cifra extends StatelessWidget {
   final String titulo;
   final double valor;
@@ -199,6 +201,7 @@ class _Cifra extends StatelessWidget {
   }
 }
 
+// Una fila de la lista de pagos recibidos, con su monto y su fecha.
 class _FilaPago extends StatelessWidget {
   final Pago pago;
   const _FilaPago({required this.pago});

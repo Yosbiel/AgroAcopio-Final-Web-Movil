@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+// Constantes de las etapas de un lote: orden, nombres, colores y factores de calidad.
 // Etapas de un lote, en el orden en que ocurren.
 const List<String> etapas = [
   'anunciado',

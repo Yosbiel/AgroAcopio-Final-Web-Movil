@@ -12,6 +12,7 @@ class EtiquetaEtapa extends StatefulWidget {
   State<EtiquetaEtapa> createState() => _EtiquetaEtapaState();
 }
 
+// Controla el pequeño "pop" de la etiqueta cuando la etapa cambia.
 class _EtiquetaEtapaState extends State<EtiquetaEtapa> with SingleTickerProviderStateMixin {
   late final AnimationController _pop =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
