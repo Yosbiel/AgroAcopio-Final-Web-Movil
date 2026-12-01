@@ -38,7 +38,7 @@ La web y la app **no se comunican entre sí**: ambas hablan solo con el servidor
 
 - **PocketBase:** 0.41.1 (usado como `pocketbase_0.41.1_windows_amd64`; en otros sistemas, la misma versión para su plataforma).
 - **Node.js:** 18 o superior (con npm).
-- **Flutter:** `FLUTTER_VERSION` (completar con la salida de `flutter --version`). Android SDK y JDK 17.
+- **Flutter:** 3.50.1 (completar con la salida de `flutter --version`). Android SDK y JDK 17.
 - **Application id de la app:** `com.yosbielalejandro.agroacopio`
 
 ## Cómo levantar el proyecto desde cero
